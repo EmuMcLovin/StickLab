@@ -4,7 +4,26 @@ Stick, trigger and button settings for the AYN Odin 3 and Odin 3 Portal: profile
 
 ![Profiles](docs/screenshots/profiles.png)
 
-**[Download the latest version](https://github.com/EmuMcLovin/StickLab/releases/latest)** · [What's new](CHANGELOG.md)
+**[Download the latest version](https://github.com/EmuMcLovin/StickLab/releases/latest)** · [Changelog](CHANGELOG.md)
+
+## What's new in 2.1
+
+**New**
+
+- **Light effects for your sticks:** Rainbow, Wave, Breathing, Fire & Ice and more, or your own color for each stick.
+- **Lights that react to you:** they follow the direction you push the stick, L2 and R2 glow the harder you press, and up to 12 buttons can flash in a color you choose.
+- **Smoother Ambilight,** and each profile now keeps its own light.
+- **Support for the Odin 3 Portal,** with everything except Curve mode.
+- **Updates from inside the app.** Coming from 1.0 or 2.0, please install 2.1 by hand this one time.
+
+**Fixed**
+
+- Saving a profile works if M1 or M2 was never changed. 2.0 said "M1/M2 could not be read".
+- "Default" for M2 is now the real default.
+- "Restore everything" also works if some values were never changed in the Odin menu.
+- The deadzone sliders start at the active value, not at 2 %.
+
+All changes, also from older versions, are in the [changelog](CHANGELOG.md).
 
 ## Features
 
