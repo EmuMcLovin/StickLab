@@ -17,10 +17,11 @@ object LightFlash {
 
     private const val TAG = "LightFlash"
 
-    // Schalter "Licht" im Odin-Menü (gelesen 27.10.2026: "1,1" = links und rechts an). Ist er nicht ganz an,
-    // blitzt nichts: StickLab schaltet das Licht nie selbst ein (Plan 5c, R130)
-    private const val LIGHT_ENABLED_KEY = "joystick_light_enabled"
-    private const val LIGHT_ON = "1,1"
+    // Schalter "Licht" im Odin-Menü (Kachel "Joystick light", OdinService.LIGHT_TILE_KEY). Ist er nicht ganz an, blitzt
+    // nichts (Plan 5c, R130): Der Blitz schaltet die Kachel nie ein. Selbst einschalten darf StickLab sie nur, wenn der
+    // Nutzer in der App ein Licht einschaltet (LightApplier, Wunsch Besitzer 14.12.2026)
+    private const val LIGHT_ENABLED_KEY = OdinService.LIGHT_TILE_KEY
+    private const val LIGHT_ON = OdinService.LIGHT_TILE_ON
 
     // Ist der Schalter "Licht" sicher aus? Für den Hinweis vor dem Ambilight (Wunsch Besitzer 06.11.2026). Nicht lesbar = false:
     // Dann weiß die App es nicht und stört nicht mit einem falschen Hinweis

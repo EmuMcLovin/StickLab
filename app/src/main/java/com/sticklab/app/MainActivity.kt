@@ -5,6 +5,7 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.hardware.input.InputManager
 import android.media.projection.MediaProjectionConfig
@@ -18,7 +19,9 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
@@ -57,6 +60,14 @@ class MainActivity : AppCompatActivity(), MainActions {
     private lateinit var curves: CurveController
     override val curveActions: CurveActions get() = curves
 
+    // Updates von GitHub: Abläufe in eigener Klasse
+    private lateinit var updates: UpdateController
+    override val updateActions: UpdateActions get() = updates
+
+    // Reiter Lights (Lichteffekte, LICHT_PLAN.md): Abläufe in eigener Klasse
+    private lateinit var lights: LightsController
+    override val lightActions: LightActions get() = lights
+
     // Curve mode: Das virtuelle Gerät kommt oder geht, dann den Schalter nachziehen (auch nach Stopp aus der Benachrichtigung)
     private val curveModeWatcher = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = curves.refreshMode()
@@ -92,15 +103,16 @@ class MainActivity : AppCompatActivity(), MainActions {
         // Die App ist immer dunkel
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate(savedInstanceState)
+        makeSystemBarsTransparent()
 
         // Wurde die App mitten in einem Lichtblitz beendet, die LED-Farbe von vorher zurückstellen (5c, L4, R112)
         LightFlash.restoreInterrupted(this)
 
         mapping = OdinMapping(this)
         deadzoneControl = DeadzoneControl(mapping)
-        originalValues = OriginalValues(this, mapping)
-        driftMeasurement = DriftMeasurement(this, mapping, deadzoneControl)
         buttonMapping = ButtonMappingControl(contentResolver)
+        originalValues = OriginalValues(this, mapping, buttonMapping)
+        driftMeasurement = DriftMeasurement(this, mapping, deadzoneControl)
         triggerControl = TriggerControl(mapping)
         sensitivityControl = SensitivityControl(mapping)
         pairs = createPairSettings()
@@ -119,7 +131,7 @@ class MainActivity : AppCompatActivity(), MainActions {
         loadDeadzoneSliders()
 
         // Original merken, bevor man irgendetwas setzen kann (Knöpfe wirken erst nach onCreate).
-        // Die Sensitivity braucht den Live-Weg und wird darum nachgeholt, sobald er steht
+        // Die Sensitivity und noch nie geänderte Einstellungen brauchen den Live-Weg und werden nachgeholt, sobald er steht
         captureOriginals()
 
         // Verbindung zum Live-Weg aufbauen (steht nach wenigen Millisekunden), dann Anzeige füllen.
@@ -128,6 +140,7 @@ class MainActivity : AppCompatActivity(), MainActions {
             if (connected) {
                 restoreInterruptedDrift()
                 captureOriginals()
+                retryDeadzoneSliders()
                 // Erstes Öffnen ohne Profil: "Standard" aus den Werten am Odin (Entscheidung D, braucht den Live-Weg)
                 profiles.createStandardIfNeeded()
             }
@@ -141,7 +154,16 @@ class MainActivity : AppCompatActivity(), MainActions {
 
         ui.ambilightRunning = AmbilightService.running
         loadLightSettings()
+        lights = LightsController(this, ui)
+        lights.load()
+        // Schalter Ambilight zeigt immer den echten Zustand des Dienstes (auch nach einem Stopp durch einen Lichteffekt)
+        AmbilightService.onRunningChanged = { running ->
+            ui.ambilightRunning = running
+            lights.onAmbilightChanged(running)
+        }
         ui.dialog = startDialog()
+        updates = UpdateController(this, ui, isBusy = ::isUpdateBlocked)
+        updates.start(introShown = appPrefs().getBoolean(AppStorage.AppKeys.INTRO_SHOWN, false))
 
         // Vor dem ersten Bild, sonst blitzte beim Öffnen kurz der Standard-Hintergrund auf
         ui.background = AppBackground.fromId(appPrefs().getString(AppStorage.AppKeys.BACKGROUND, null))
@@ -151,6 +173,17 @@ class MainActivity : AppCompatActivity(), MainActions {
             }
         }
     }
+    // Statusleiste und Navigationsleiste durchsichtig, darunter liegt der Farbverlauf der App.
+    // Ohne das zeigte der Odin 3 Portal oben die geerbte Farbe des dunklen Material-Themas (hell-lila #D0BCFF,
+    // Video eines Testers vom 12.12.2026), der Odin 3 dagegen schon durchsichtig. "dark" = helle Symbole,
+    // passend zum immer dunklen Hintergrund. Die Inhalte halten weiter Abstand (safeDrawingPadding in MainScreen)
+    private fun makeSystemBarsTransparent() {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+    }
+
     // Curve mode: einmal nach Benachrichtigungen fragen (Stopp-Knopf). true = Android fragt, Start folgt im Ergebnis
     private fun askNotificationPermission(): Boolean {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
@@ -176,10 +209,18 @@ class MainActivity : AppCompatActivity(), MainActions {
         loadButtonMapping()
         profiles.refreshOdinValues()
         showTileSwitchIfAny()
+        // Die Kachel kann inzwischen ein Profil mit eigenem Licht angewendet haben
+        lights.load()
         loadTileAdded()
         getSystemService(InputManager::class.java).registerInputDeviceListener(curveModeWatcher, handler)
         curves.refreshMode()
+        updates.onResume()
     }
+
+    // Ein Update beendet die App. Läuft Curve mode, verlöre ein Spiel dabei den Controller; Ambilight und Auto-Set würden
+    // mitten in der Arbeit abgebrochen (UPDATE_PLAN Regel 4)
+    private fun isUpdateBlocked(): Boolean =
+        CurveModeEngine.isRunning() || ui.curve.modeBusy || AmbilightService.running || ui.autoSet is AutoSetUi.Running
 
     // Beim Verlassen der App die Live-Anzeige leeren: Was der Stick im Hintergrund tut, sieht die App nicht,
     // ein alter Punkt würde sonst nach dem Zurückkehren eine falsche Stellung zeigen
@@ -225,6 +266,8 @@ class MainActivity : AppCompatActivity(), MainActions {
     // Taste an, die sie nachahmen. Danach normal weitergeben – außer im Reiter Buttons (dort nur Touch)
     // und Android-"B" (schließt die App nie)
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // "Add button" im Reiter Lights wartet auf eine Taste: die gehört dann dem Tasten-Blitz, nicht der App
+        if (lights.handleLearningKey(event)) return true
         showPressedKey(event)
         if (swallowsControllerKey(event) || swallowsButtonB(event)) return true
         return super.dispatchKeyEvent(event)
@@ -265,7 +308,9 @@ class MainActivity : AppCompatActivity(), MainActions {
 
     // Verbindung zum Live-Weg wieder lösen, wenn der Bildschirm endet (vorher Messung beenden)
     override fun onDestroy() {
+        AmbilightService.onRunningChanged = null
         finishAutoSet()
+        updates.stop()
         mapping.disconnect()
         super.onDestroy()
     }
@@ -421,10 +466,19 @@ class MainActivity : AppCompatActivity(), MainActions {
         ui.rightStep = DeadzoneSteps.toStep(readSystemDeadzone(OdinMapping.Side.RIGHT))
     }
 
-    // Liest den gespeicherten Deadzone-Wert einer Seite.
-    // Scheitert das: Ersatzwert und Hinweis in der Statuszeile (wie v1.0)
+    // Beim Öffnen fehlte eine Einstellung (noch nie geändert) und der Live-Weg stand noch nicht: Die Regler zeigen
+    // dann einen Ersatzwert. Jetzt steht er, also auf den Wert stellen, der wirklich gilt
+    private fun retryDeadzoneSliders() {
+        if (ui.statusText != R.string.status_read_failed) return
+        ui.statusText = R.string.status_ready
+        loadDeadzoneSliders()
+    }
+
+    // Liest den gespeicherten Deadzone-Wert einer Seite. Gibt es ihn noch nicht, gilt der gerade wirksame Wert.
+    // Scheitert beides: Ersatzwert und Hinweis in der Statuszeile (wie v1.0)
     private fun readSystemDeadzone(side: OdinMapping.Side): Float {
         val value = SystemSettings.readFloat(contentResolver, DeadzoneControl.systemSettingOf(side).key)
+            ?: mapping.getDeadzone(side)
         if (value == null) ui.statusText = R.string.status_read_failed
         return value ?: DeadzoneSteps.FALLBACK_FRACTION
     }
@@ -765,7 +819,7 @@ class MainActivity : AppCompatActivity(), MainActions {
         return ProfilesController(
             context = this,
             ui = ui,
-            snapshot = ProfileSnapshot(mapping, buttonMapping, CurveStore(this)::load),
+            snapshot = ProfileSnapshot(mapping, buttonMapping, CurveStore(this)::load, LightStore(this)::load),
             applier = applier,
             switcher = ProfileSwitcher(this, applier),
             originals = originalValues,
@@ -805,6 +859,8 @@ class MainActivity : AppCompatActivity(), MainActions {
         ui.chosenTargets.clear()
         ui.chosenTargets.putAll(ui.appliedTargets)
         curves.load()
+        // Ein Profil mit eigenem Licht hat die Licht-Einstellung geändert (LD4)
+        lights.onProfileApplied()
         forgetLiveInput()
     }
 
@@ -835,9 +891,10 @@ class MainActivity : AppCompatActivity(), MainActions {
     override fun onAmbilightClicked() {
         when {
             AmbilightService.running -> stopAmbilight()
-            // Ohne die Kachel "Joystick light" bleiben die LEDs dunkel. StickLab schaltet das Licht nie selbst ein (Plan 5c),
-            // darum nur der Hinweis
-            LightFlash.isLightOff(this) -> ui.dialog = MainDialog.AMBILIGHT_LIGHT_OFF
+            // Ohne die Kachel "Joystick light" bleiben die LEDs über die Einstellung dunkel. Mit Licht-Motor schreibt der Antrieb
+            // direkt auf die Chips (LightApplier.driveAmbilight), dann braucht es die Kachel nicht. StickLab schaltet sie nie
+            // selbst ein (Plan 5c), darum ohne Motor nur der Hinweis
+            LightFlash.isLightOff(this) && !DeviceCheck.current.usesLightMotor -> ui.dialog = MainDialog.AMBILIGHT_LIGHT_OFF
             else -> requestScreenCapture()
         }
     }
@@ -861,11 +918,14 @@ class MainActivity : AppCompatActivity(), MainActions {
 
     // Startet den Ambilight-Dienst mit der Erlaubnis von Android
     private fun startAmbilight(resultCode: Int, data: Intent) {
+        // Es steuert immer nur einer das Licht (LD3): ein laufender Lichteffekt hält an
+        LightEngineService.stop(this)
         val intent = Intent(this, AmbilightService::class.java)
             .putExtra(AmbilightService.EXTRA_CODE, resultCode)
             .putExtra(AmbilightService.EXTRA_DATA, data)
         startForegroundService(intent)
         ui.ambilightRunning = true
+        lights.onAmbilightChanged(running = true)
         ui.statusText = R.string.status_ambi_running
     }
 
@@ -873,6 +933,7 @@ class MainActivity : AppCompatActivity(), MainActions {
     private fun stopAmbilight() {
         stopService(Intent(this, AmbilightService::class.java))
         ui.ambilightRunning = false
+        lights.onAmbilightChanged(running = false)
         ui.statusText = R.string.status_ambi_off
     }
 
@@ -928,6 +989,11 @@ class MainActivity : AppCompatActivity(), MainActions {
             Icon.createWithResource(this, R.drawable.ic_tile_profiles),
             mainExecutor,
         ) { result -> showAddTileResult(result) }
+    }
+
+    // Knopf "By hand": Anleitung für den Stift im Schnellmenü
+    override fun onTileByHand() {
+        ui.dialog = MainDialog.TILE_BY_HAND
     }
 
     // Antwort von Android: hinzugefügt / war schon drin → Merker setzen (sonst erst beim nächsten Öffnen des

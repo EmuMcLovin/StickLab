@@ -98,6 +98,8 @@ class ProfilesController(
         if (CurveModeEngine.isRunning()) CurveModeEngine.stop(context)
         // Eintrag auf der Schwarzen Liste wieder heraus: Auch er kam erst durch den Curve mode dazu
         mapping.forbidVirtualPad()
+        // Licht wie vor StickLab: StickLab steuert es nicht mehr, die Farbe von vorher kommt zurück (LICHT_PLAN.md)
+        LightApplier.apply(context, LightStore(context).load().copy(base = LightBase.OFF))
         val cleared = store.setActiveSlot(null) && curvesReset
         load()
         afterOdinChanged()
@@ -380,6 +382,7 @@ class ProfilesController(
     // Meldung, welcher Wert fehlte (R119)
     private fun missingText(part: ProfileSnapshot.Part): Int = when (part) {
         ProfileSnapshot.Part.DEADZONE -> R.string.status_profile_missing_deadzone
+        ProfileSnapshot.Part.DEADZONE_TOO_HIGH -> R.string.status_profile_deadzone_too_high
         ProfileSnapshot.Part.SENSITIVITY -> R.string.status_profile_missing_sensitivity
         ProfileSnapshot.Part.TRIGGER -> R.string.status_profile_missing_trigger
         ProfileSnapshot.Part.BUTTONS -> R.string.status_profile_missing_buttons

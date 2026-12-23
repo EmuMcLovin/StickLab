@@ -5,14 +5,17 @@ package com.sticklab.app
 // Fehlt ein Wert oder liegt er außerhalb dessen, was StickLab setzen darf (SettingLimits), gibt es kein Ergebnis,
 // sondern den fehlenden Teil – ein Profil wird nie still mit einem Ersatzwert gespeichert (Risiko R119)
 // curves liefert die gerade eingestellten Kurven (eigene Datei, CurveStore): Die kann immer gelesen werden
+// lights liefert die eingestellte Licht-Einstellung (eigene Datei, LightStore, LD4)
 class ProfileSnapshot(
     private val mapping: OdinMapping,
     private val buttons: ButtonMappingControl,
     private val curves: () -> LeftRight<CurveSettings>,
+    private val lights: () -> LightConfig,
 ) {
 
-    // Teil, der fehlt (für die Meldung in der Statuszeile)
-    enum class Part { DEADZONE, SENSITIVITY, TRIGGER, BUTTONS }
+    // Teil, der fehlt (für die Meldung in der Statuszeile). DEADZONE_TOO_HIGH: lesbar, aber über der Grenze von StickLab.
+    // Das Odin-Menü lässt beim Stick mehr als 20 % zu (Portal, Bericht 09.12.2026)
+    enum class Part { DEADZONE, DEADZONE_TOO_HIGH, SENSITIVITY, TRIGGER, BUTTONS }
 
     sealed interface Result {
         data class Read(val values: OdinValues) : Result
@@ -20,14 +23,19 @@ class ProfileSnapshot(
     }
 
     fun read(): Result {
-        val deadzone = readPair(mapping::getDeadzone, SettingLimits.DEADZONE) ?: return Result.Missing(Part.DEADZONE)
+        val deadzone = readPair(mapping::getDeadzone, SettingLimits.DEADZONE) 
+            ?: return Result.Missing(if (isDeadzoneTooHigh()) Part.DEADZONE_TOO_HIGH else Part.DEADZONE)
         val sensitivity = readPair(mapping::getSensitivity, SettingLimits.SENSITIVITY)
             ?: return Result.Missing(Part.SENSITIVITY)
         val trigger = readPair(mapping::getTriggerDeadzone, SettingLimits.TRIGGER_DEADZONE)
             ?: return Result.Missing(Part.TRIGGER)
         val m1 = buttons.read(BackButton.M1) ?: return Result.Missing(Part.BUTTONS)
         val m2 = buttons.read(BackButton.M2) ?: return Result.Missing(Part.BUTTONS)
-        return Result.Read(OdinValues(deadzone, sensitivity, trigger, m1, m2, curves()))
+        return Result.Read(OdinValues(deadzone, sensitivity, trigger, m1, m2, curves(), lights()))
+    }
+
+    private fun isDeadzoneTooHigh(): Boolean = OdinMapping.Side.entries.any { side ->
+        (mapping.getDeadzone(side) ?: 0f) > SettingLimits.DEADZONE.endInclusive + EDGE_TOLERANCE
     }
 
     // Beide Seiten lesen; null, wenn eine fehlt (Live-Weg nicht verbunden) oder außerhalb des Bereichs liegt

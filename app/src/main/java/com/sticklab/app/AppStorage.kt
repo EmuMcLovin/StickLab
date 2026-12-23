@@ -27,6 +27,9 @@ object AppStorage {
 
         // Gerade eingestellte Kurven, seit 05.11.2026 (Schlüssel: ProfileCodec.encodeCurves, CurveStore)
         CURVES("curves"),
+
+        // Lichteffekte, seit 12.12.2026 (2.1-beta3, LICHT_PLAN.md; Schlüssel: LightEffectKeys)
+        LIGHTS("lights"),
     }
 
     // Schlüssel in der Datei "app", seit v1.0
@@ -60,6 +63,13 @@ object AppStorage {
 
         // Gewählter Hintergrund (seit 06.11.2026): AppBackground.id. Nur Optik, gehört nicht zum Profil
         const val BACKGROUND = "background"
+
+        // Updates (seit 2.1-beta2): Schalter für die tägliche Suche, Uhrzeit der letzten gelungenen Suche (ms),
+        // übersprungene Version ("2.2") und der Merker "nach der Android-Erlaubnis weitermachen"
+        const val UPDATE_AUTO_CHECK = "update_auto_check"
+        const val UPDATE_LAST_CHECK = "update_last_check"
+        const val UPDATE_SKIPPED = "update_skipped"
+        const val UPDATE_RESUME = "update_resume"
     }
 
     // Schlüssel in der Datei "light", seit v1.0 (so stehen sie am Odin in light.xml, gelesen 16.10.2026)
@@ -71,6 +81,16 @@ object AppStorage {
         const val BLUE = "blue"
         const val SPEED = "speed"
         const val SKIP_PROMPT = "skipPrompt"
+    }
+
+    // Schlüssel in der Datei "lights", seit 12.12.2026 (LightStore)
+    object LightEffectKeys {
+        // Die eingestellte Licht-Einstellung als Textzeile (LightConfigCodec)
+        const val CONFIG = "config"
+
+        // LED-Farbe von bevor StickLab das Licht steuert ("#aarrggbb,#aarrggbb"). Steht nur da, solange StickLab steuert;
+        // "aus" stellt sie zurück (auch nach einem Absturz)
+        const val ORIGINAL = "original"
     }
 
     // Öffnet eine App-Einstellungsdatei (nur diese App kann sie lesen)

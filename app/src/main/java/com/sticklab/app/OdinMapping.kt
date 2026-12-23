@@ -86,12 +86,14 @@ class OdinMapping(private val context: Context) {
     // Schwarze Liste von com.odin.mapping (Phase 6e, Besitzer 05.11.2026): Steht der virtuelle Controller nicht darauf, übernimmt
     // ihn der AYN-Dienst, und die Eingaben kommen nirgends an (gemessen Test C Stufe 1b). Nur dieser eine feste Name. Beide Wege
     // lesen vorher und danach, denn der Dienst prüft nicht auf Doppel und entfernt immer nur den ersten Treffer (gelesen 12.10.2026).
-    // Ergebnis true = der Name steht danach so da, wie gewünscht
+    // Ergebnis true = der Name steht danach so da, wie gewünscht.
+    // Auf einem Gerät ohne Curve mode (Portal) trug StickLab nie etwas ein: Dort gibt es nichts zu entfernen und nichts zu erlauben
     fun allowVirtualPad(): Boolean = setVirtualPadListed(wanted = true)
 
     fun forbidVirtualPad(): Boolean = setVirtualPadListed(wanted = false)
 
     private fun setVirtualPadListed(wanted: Boolean): Boolean {
+        if (!DeviceCheck.current.usesBlackList) return !wanted
         val before = readBlackList() ?: return false
         if ((VIRTUAL_PAD_NAME in before) == wanted) return true
         val sent = call(SET_BLACK_LIST, writeArgs = {
@@ -123,9 +125,9 @@ class OdinMapping(private val context: Context) {
         })
     }
 
-    // Ein Aufruf beim Dienst. Nur Nummern aus ALLOWED_CALLS. Fehler werden geloggt, nie weitergeworfen
+    // Ein Aufruf beim Dienst. Nur Nummern, die für dieses Gerät erlaubt sind (allowedCalls). Fehler werden geloggt, nie weitergeworfen
     private fun call(code: Int, writeArgs: (Parcel) -> Unit, readReply: (Parcel) -> Unit = {}): Boolean {
-        if (code !in ALLOWED_CALLS) return false
+        if (code !in allowedCalls(DeviceCheck.current)) return false
         val binder = service ?: return false
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
@@ -174,12 +176,22 @@ class OdinMapping(private val context: Context) {
         // Name des virtuellen Controllers (sticklab_mirror.c VIRT_NAME), der einzige, den StickLab einträgt
         private const val VIRTUAL_PAD_NAME = MirrorService.PAD_NAME
 
-        // Nur diese Nummern dürfen je geschickt werden (E9, 37/38 seit Phase 6e)
-        private val ALLOWED_CALLS = setOf(
+        // Am Odin 3 und am Portal bewiesen (Aufruf-Test 09.12.2026)
+        private val VALUE_CALLS = setOf(
             SET_SENSITIVITY, GET_SENSITIVITY,
             SET_DEADZONE, GET_DEADZONE,
             SET_TRIGGER_DEADZONE, GET_TRIGGER_DEADZONE,
-            GET_BLACK_LIST, SET_BLACK_LIST,
         )
+
+        // Nur am Odin 3 erprobt (Phase 6e)
+        private val BLACK_LIST_CALLS = setOf(GET_BLACK_LIST, SET_BLACK_LIST)
+
+        // Nur diese Nummern dürfen auf einem Gerät je geschickt werden (E9, Plan Regel 7). Ohne Android-Teile,
+        // darum auf dem Laptop geprüft (DeviceCheckTest)
+        internal fun allowedCalls(support: DeviceSupport): Set<Int> = when {
+            support == DeviceSupport.UNKNOWN_DEVICE -> emptySet()
+            support.usesBlackList -> VALUE_CALLS + BLACK_LIST_CALLS
+            else -> VALUE_CALLS
+        }
     }
 }

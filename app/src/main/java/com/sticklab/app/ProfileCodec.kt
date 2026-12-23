@@ -20,6 +20,7 @@ object ProfileCodec {
     private const val M1 = "m1"
     private const val M2 = "m2"
     private const val LIGHT_MODE = "lightMode"
+    private const val LIGHT_CONFIG = "lightConfig"
     private const val LEFT = ".left"
     private const val RIGHT = ".right"
 
@@ -34,6 +35,7 @@ object ProfileCodec {
         put(M1, profile.m1.keyCode)
         put(M2, profile.m2.keyCode)
         put(LIGHT_MODE, profile.lightMode.name)
+        profile.light?.let { put(LIGHT_CONFIG, LightConfigCodec.encode(it)) }
     }
 
     // Schlüssel/Wert-Paare → Profil. fallbackName gilt, wenn kein brauchbarer Name gespeichert ist
@@ -51,6 +53,7 @@ object ProfileCodec {
             m1 = reader.buttonTarget(M1, Profile.DEFAULT_M1),
             m2 = reader.buttonTarget(M2, Profile.DEFAULT_M2),
             lightMode = reader.enum(LIGHT_MODE, Profile.DEFAULT_LIGHT_MODE),
+            light = (values[LIGHT_CONFIG] as? String)?.let { LightConfigCodec.decode(it) },
         )
     }
 

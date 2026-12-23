@@ -27,12 +27,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -46,28 +49,32 @@ import androidx.compose.ui.unit.sp
 
 // Reiter "Settings" (Phase 5d-2, Entwurf SETTINGS_ENTWURF.html, Entscheidungen E1–E3 vom 27.10.2026).
 // Links die Karte "Quick Settings tile": Vorschau der Kachel, was Tippen / langes Drücken / "changed" bedeuten,
-// ob die Kachel schon im Schnellmenü ist (Merker der Kachel, E2) und der Knopf "Add tile" (Androids eigenes
-// Fenster, MainActivity.onAddTile). Rechts die Schritte von Hand (Stift im Schnellmenü) – gilt auch, falls Androids
-// Fenster nicht kommt. Darüber seit 06.11.2026 die Wahl des Hintergrunds (Wunsch Besitzer).
+// ob die Kachel schon im Schnellmenü ist (Merker der Kachel, E2), der Knopf "Add tile" (Androids eigenes
+// Fenster, MainActivity.onAddTile) und der Knopf "By hand": Er zeigt die Schritte mit dem Stift im Schnellmenü in einem
+// Fenster – gilt auch, falls Androids Fenster nicht kommt. Rechts die Wahl des Hintergrunds (06.11.2026) und seit 2.1-beta2
+// die Updates (UpdatePanel).
 // Quer ohne Scrollen; jeder Text mit eigener Zeilenhöhe (sonst 24 sp, Abschnitt 6, 31. Sitzung)
 @Composable
 fun SettingsTab(
     activeProfileName: String?,
     tileAdded: Boolean,
     onAddTile: () -> Unit,
+    onTileByHand: () -> Unit,
     background: AppBackground,
     onBackgroundChosen: (AppBackground) -> Unit,
+    update: UpdateUi,
+    updateActions: UpdateActions,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(StickLabDimens.ColumnGap), modifier = Modifier.fillMaxSize()) {
         SettingsCard(maxWidth = Dp.Unspecified, modifier = Modifier.weight(TILE_CARD_WEIGHT).fillMaxHeight()) {
-            TileCard(activeProfileName, tileAdded, onAddTile)
+            TileCard(activeProfileName, tileAdded, onAddTile, onTileByHand)
         }
         Column(verticalArrangement = Arrangement.spacedBy(RIGHT_CARD_GAP), modifier = Modifier.weight(1f).fillMaxHeight()) {
             SettingsCard(maxWidth = Dp.Unspecified) {
                 BackgroundCard(background, onBackgroundChosen)
             }
             SettingsCard(maxWidth = Dp.Unspecified, modifier = Modifier.weight(1f)) {
-                ByHandCard()
+                UpdateCard(update, updateActions)
             }
         }
     }
@@ -134,6 +141,7 @@ private fun ColumnScope.TileCard(
     activeProfileName: String?,
     tileAdded: Boolean,
     onAddTile: () -> Unit,
+    onTileByHand: () -> Unit,
 ) {
     CardTitle(R.string.settings_tile_title)
     Text(
@@ -147,13 +155,19 @@ private fun ColumnScope.TileCard(
     TileFact(R.string.settings_tile_long_label, R.string.settings_tile_long)
     TileFact(R.string.settings_tile_changed_label, R.string.settings_tile_changed)
     Spacer(Modifier.weight(1f))
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 8.dp),
+    ) {
         TileState(tileAdded, Modifier.weight(1f))
+        StickLabButton(stringResource(R.string.settings_hand_button), onTileByHand, dense = true)
         StickLabButton(
             text = stringResource(if (tileAdded) R.string.settings_tile_added_button else R.string.settings_tile_add),
             onClick = onAddTile,
             primary = !tileAdded,
             enabled = !tileAdded,
+            dense = true,
             modifier = Modifier.enterStaggered(1),
         )
     }
@@ -221,20 +235,30 @@ private fun TileState(tileAdded: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-// Rechte Karte unten: drei nummerierte Schritte mit dem Stift im Schnellmenü und der Hinweis
+// Fenster "By hand": drei nummerierte Schritte mit dem Stift im Schnellmenü und der Hinweis
 @Composable
-private fun ColumnScope.ByHandCard() {
-    CardTitle(R.string.settings_hand_title)
-    Spacer(Modifier.height(8.dp))
-    HandStep(1, stringResource(R.string.settings_hand_step1))
-    HandStep(2, stringResource(R.string.settings_hand_step2))
-    HandStep(3, stringResource(R.string.settings_hand_step3, stringResource(R.string.tile_label)))
-    Text(
-        text = stringResource(R.string.settings_hand_hint),
-        fontSize = StickLabDimens.HintSize,
-        lineHeight = 16.sp,
-        modifier = Modifier.alpha(HINT_ALPHA),
-    )
+fun TileByHandDialog(onDismiss: () -> Unit) {
+    StickLabDialogFrame(onDismiss = onDismiss) {
+        val okFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { okFocus.requestFocus() }
+        CardTitle(R.string.settings_hand_title)
+        Spacer(Modifier.height(8.dp))
+        HandStep(1, stringResource(R.string.settings_hand_step1))
+        HandStep(2, stringResource(R.string.settings_hand_step2))
+        HandStep(3, stringResource(R.string.settings_hand_step3, stringResource(R.string.tile_label)))
+        Text(
+            text = stringResource(R.string.settings_hand_hint),
+            fontSize = StickLabDimens.HintSize,
+            lineHeight = 16.sp,
+            modifier = Modifier.padding(bottom = 14.dp).alpha(HINT_ALPHA),
+        )
+        StickLabButton(
+            text = stringResource(android.R.string.ok),
+            onClick = onDismiss,
+            primary = true,
+            modifier = Modifier.fillMaxWidth().focusRequester(okFocus),
+        )
+    }
 }
 
 // Stand der Geräteprüfung (Plan Regel 7): grüner Punkt = alles bekannt, oranger Punkt = eingeschränkt
@@ -246,6 +270,7 @@ private fun DeviceState() {
     val text = when (support) {
         DeviceSupport.KNOWN -> stringResource(R.string.settings_device_known, model, firmware)
         DeviceSupport.UNKNOWN_FIRMWARE -> stringResource(R.string.settings_device_new_firmware, model, firmware)
+        DeviceSupport.NO_CURVE_MODE -> stringResource(R.string.settings_device_no_curve_mode, model, firmware)
         DeviceSupport.UNKNOWN_DEVICE -> stringResource(R.string.settings_device_unknown, model)
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -305,8 +330,11 @@ private fun SettingsTabPreview() {
             activeProfileName = "Standart",
             tileAdded = false,
             onAddTile = {},
+            onTileByHand = {},
             background = AppBackground.DEFAULT,
             onBackgroundChosen = {},
+            update = UpdateUi().apply { installedName = "2.1-beta2" },
+            updateActions = PreviewUpdateActions,
         )
     }
 }

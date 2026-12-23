@@ -10,3 +10,8 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# Kotlin verteilt Hilfsfunktionen auf paketinterne Teil-Klassen (z. B. CollectionsKt__IterablesKt, die Elternklasse von
+# CollectionsKt__MutableCollectionsJVMKt). R8 hat in 2.1-beta3 eine davon aus dem Paket kotlin.collections verschoben,
+# die Elternklasse aber nicht: Android verweigerte den Zugriff, die App stürzte beim Start ab (IllegalAccessError,
+# 13.12.2026). Darum Namen und Paket aller dieser Teile behalten; verkleinern und optimieren bleibt erlaubt
+-keepnames class kotlin.**Kt__*

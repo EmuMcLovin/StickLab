@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "StickLab"
 include(":app")
+// Diagnose-App für den Odin 3 Portal (PORTAL_PLAN.md, Entscheidung P1 vom 23.11.2026): eigene App, nur lesen
+include(":diagnose")

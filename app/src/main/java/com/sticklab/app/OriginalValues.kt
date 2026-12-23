@@ -8,7 +8,11 @@ import androidx.core.content.edit
 // Gespeichert wird in der eigenen App-Einstellungsdatei "original_values" (AppStorage, nur diese App kann sie
 // lesen), jeder Wert roh als Text, so wie er gelesen wurde. Begrenzt wird erst beim Setzen (DeadzoneControl).
 // Welche Werte neu dazukommen, entscheidet OriginalCapture (nur leere Felder füllen)
-class OriginalValues(context: Context, private val mapping: OdinMapping) {
+class OriginalValues(
+    context: Context,
+    private val mapping: OdinMapping,
+    private val buttons: ButtonMappingControl,
+) {
 
     private val prefs = AppStorage.open(context, AppStorage.AppFile.ORIGINAL_VALUES)
     private val resolver = context.contentResolver
@@ -52,19 +56,24 @@ class OriginalValues(context: Context, private val mapping: OdinMapping) {
         prefs.getString(field.key, null)?.toFloatOrNull()?.takeUnless { it.isNaN() }
 
     // Die aktuellen Werte vom Odin, null = gerade nicht lesbar.
-    // Deadzone, Trigger, M1/M2: gespeicherte Systemeinstellung (gilt nach einem Neustart).
-    // Sensitivity: liegt nur bei com.odin.mapping (Aufruf 10), braucht den Live-Weg
+    // Deadzone, Trigger: gespeicherte Systemeinstellung (gilt nach einem Neustart).
+    // Sensitivity: liegt nur bei com.odin.mapping (Aufruf 10), braucht den Live-Weg.
+    // M1/M2: Android-Tastennummer (96 = A, 97 = B), noch nie belegt = Default
     private fun readCurrentValues(): Map<OriginalField, String?> = mapOf(
-        OriginalField.DEADZONE_LEFT to readSystemSetting(OdinService.FloatSetting.LEFT_DEADZONE.key),
-        OriginalField.DEADZONE_RIGHT to readSystemSetting(OdinService.FloatSetting.RIGHT_DEADZONE.key),
-        OriginalField.TRIGGER_L2 to readSystemSetting(OdinService.FloatSetting.L2_DEADZONE.key),
-        OriginalField.TRIGGER_R2 to readSystemSetting(OdinService.FloatSetting.R2_DEADZONE.key),
+        OriginalField.DEADZONE_LEFT to savedOrLive(OdinService.FloatSetting.LEFT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.LEFT) },
+        OriginalField.DEADZONE_RIGHT to savedOrLive(OdinService.FloatSetting.RIGHT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.RIGHT) },
+        OriginalField.TRIGGER_L2 to savedOrLive(OdinService.FloatSetting.L2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.LEFT) },
+        OriginalField.TRIGGER_R2 to savedOrLive(OdinService.FloatSetting.R2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.RIGHT) },
         OriginalField.SENSITIVITY_LEFT to mapping.getSensitivity(OdinMapping.Side.LEFT)?.toString(),
         OriginalField.SENSITIVITY_RIGHT to mapping.getSensitivity(OdinMapping.Side.RIGHT)?.toString(),
-        // Tastenbelegung M1/M2 als Android-Tastennummer (96 = A, 97 = B), Einstellungsnamen in BackButton
-        OriginalField.M1 to readSystemSetting(BackButton.M1.settingKey),
-        OriginalField.M2 to readSystemSetting(BackButton.M2.settingKey),
+        OriginalField.M1 to buttons.readText(BackButton.M1),
+        OriginalField.M2 to buttons.readText(BackButton.M2),
     )
+
+    // Gibt es die Einstellung noch nicht (im Odin-Menü nie geändert), gilt der gerade wirksame Wert als Original.
+    // Ohne das merkte sich StickLab beim nächsten Start seinen eigenen, inzwischen geschriebenen Wert
+    private fun savedOrLive(setting: OdinService.FloatSetting, live: () -> Float?): String? =
+        SystemSettings.readText(resolver, setting.key) ?: live()?.toString()
 
     // Gemerkte Belegung von M1 bzw. M2, null = noch nicht gemerkt oder keine Zahl aus der Menü-Liste
     fun buttonTarget(button: BackButton): ButtonTarget? {
@@ -72,8 +81,6 @@ class OriginalValues(context: Context, private val mapping: OdinMapping) {
             BackButton.M1 -> OriginalField.M1
             BackButton.M2 -> OriginalField.M2
         }
-        return ButtonTarget.fromSettingText(prefs.getString(field.key, null))
+        return ButtonTarget.fromSettingText(button, prefs.getString(field.key, null))
     }
-
-    private fun readSystemSetting(key: String): String? = SystemSettings.readText(resolver, key)
 }

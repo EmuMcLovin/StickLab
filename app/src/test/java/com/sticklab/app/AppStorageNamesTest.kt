@@ -12,7 +12,7 @@ class AppStorageNamesTest {
     @Test
     fun fileNamesNeverChange() {
         val names = AppStorage.AppFile.entries.map { it.fileName }
-        assertEquals(listOf("app", "light", "original_values", "profiles", "curves"), names)
+        assertEquals(listOf("app", "light", "original_values", "profiles", "curves", "lights"), names)
     }
 
     @Test
@@ -40,6 +40,22 @@ class AppStorageNamesTest {
     fun tileAddedKeyNeverChanges() {
         assertEquals("tile_added", AppStorage.AppKeys.TILE_ADDED)
         assertEquals("curve_mode_accepted", AppStorage.AppKeys.CURVE_MODE_ACCEPTED)
+    }
+
+    // Updates (seit 2.1-beta2): sonst käme eine übersprungene Version erneut oder die Suche schaltete sich wieder ein
+    @Test
+    fun updateKeysNeverChange() {
+        assertEquals("update_auto_check", AppStorage.AppKeys.UPDATE_AUTO_CHECK)
+        assertEquals("update_last_check", AppStorage.AppKeys.UPDATE_LAST_CHECK)
+        assertEquals("update_skipped", AppStorage.AppKeys.UPDATE_SKIPPED)
+        assertEquals("update_resume", AppStorage.AppKeys.UPDATE_RESUME)
+    }
+
+    // Lichteffekte (seit 12.12.2026): sonst gingen die Einstellung und die Farbe von vor StickLab verloren
+    @Test
+    fun lightEffectKeysNeverChange() {
+        assertEquals("config", AppStorage.LightEffectKeys.CONFIG)
+        assertEquals("original", AppStorage.LightEffectKeys.ORIGINAL)
     }
 
     @Test

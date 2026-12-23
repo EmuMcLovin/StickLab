@@ -13,6 +13,8 @@ data class OdinValues(
     val m1: ButtonTarget,
     val m2: ButtonTarget,
     val curves: LeftRight<CurveSettings> = Profile.DEFAULT_CURVES,
+    // Eingestellte Licht-Einstellung (LightStore, LD4). null = unbekannt
+    val light: LightConfig? = null,
 ) {
     // Passt das Profil noch zu diesen Werten? Sonst bekommt das aktive Profil die Marke "changed" (P9).
     // Seit Phase 6 zählt auch die Kurve: Eine ungespeicherte Änderung darf beim Profilwechsel nicht still verloren gehen
@@ -21,9 +23,13 @@ data class OdinValues(
             sameNumbers(sensitivity, profile.sensitivity) &&
             sameNumbers(triggerDeadzone, profile.triggerDeadzone) &&
             m1 == profile.m1 && m2 == profile.m2 &&
-            curves == profile.curves
+            curves == profile.curves &&
+            sameLight(profile)
 
-    // Profil mit diesen Werten ("Save current", P1). Licht wird in Phase 5 nicht umgeschaltet (P7)
+    // Licht zählt nur, wenn das Profil eins gespeichert hat (Profile von vor 2.1-beta3 lassen das Licht, wie es ist)
+    private fun sameLight(profile: Profile): Boolean = profile.light == null || light == null || light == profile.light
+
+    // Profil mit diesen Werten ("Save current", P1). Seit 2.1-beta3 mit der eingestellten Licht-Einstellung (LD4)
     fun toProfile(name: String, color: ProfileColor): Profile =
         Profile.withDefaults(name).copy(
             color = color,
@@ -33,6 +39,7 @@ data class OdinValues(
             curves = curves,
             m1 = m1,
             m2 = m2,
+            light = light,
         )
 
     private fun sameNumbers(a: LeftRight<Float>, b: LeftRight<Float>) =

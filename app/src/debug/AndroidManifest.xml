@@ -49,5 +49,18 @@
         <activity
             android:name=".MirrorControlActivity"
             android:exported="true" />
+        <!-- Wegwerf-Testbildschirm für Test L0g (LICHT_PLAN.md): feste i2cset-Befehle an den LED-Chip des linken
+             Sticks (nur Helligkeitsregister), um einzelne LEDs zu prüfen. Starten darf nur, wer das Recht DUMP hat
+             (ADB-Shell, System), normale Apps nicht -->
+        <activity
+            android:name=".LedChipTestActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- Wegwerf-Testbildschirm für Test L0i (LICHT_PLAN.md): weckt die LED-Chips mit festen i2cset-Befehlen
+             (nur Register SHUTDOWN 0x00 und LED_CONTROL 0x32-0x3d). Starten darf nur, wer das Recht DUMP hat -->
+        <activity
+            android:name=".ChipWakeTestActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>

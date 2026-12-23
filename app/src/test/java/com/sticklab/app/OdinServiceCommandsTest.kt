@@ -20,6 +20,12 @@ class OdinServiceCommandsTest {
         )
     }
 
+    // Kachel "Joystick light" an (14.12.2026): genau dieser feste Befehl, wie ihn die Kachel selbst setzt ("1,1")
+    @Test
+    fun lightTileOnCommandIsFixed() {
+        assertEquals("settings put system joystick_light_enabled 1,1", OdinService.LIGHT_TILE_ON_COMMAND)
+    }
+
     @Test
     fun systemFloatCommandLimitsValue() {
         // 50 % ist nicht erlaubt, die Deadzone wird auf 20 % begrenzt
@@ -81,6 +87,15 @@ class OdinServiceCommandsTest {
             "settings put system remap_custom_to_m2_value 0",
             OdinService.buttonTargetCommand(BackButton.M2, ButtonTarget.NONE),
         )
+        // "Default" ist je Taste eine andere Zahl
+        assertEquals(
+            "settings put system remap_custom_to_m1_value 98",
+            OdinService.buttonTargetCommand(BackButton.M1, ButtonTarget.DEFAULT),
+        )
+        assertEquals(
+            "settings put system remap_custom_to_m2_value 101",
+            OdinService.buttonTargetCommand(BackButton.M2, ButtonTarget.DEFAULT),
+        )
     }
 
     @Test
@@ -94,6 +109,7 @@ class OdinServiceCommandsTest {
         val all = floatCommands + buttonCommands + listOf(
             OdinService.ledColorsCommand("#ffffffff,#ffffffff"),
             OdinService.screenCaptureCommand(debugPackage, false),
+            OdinService.LIGHT_TILE_ON_COMMAND,
         )
         for (command in all) {
             assertTrue("zu lang: $command", command!!.length <= PServerLink.MAX_COMMAND)

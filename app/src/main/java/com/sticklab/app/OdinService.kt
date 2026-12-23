@@ -19,6 +19,12 @@ object OdinService {
     // Systemeinstellung mit der Farbe der Stick-LEDs (Ambilight)
     const val LED_COLOR_KEY = "joystick_led_light_picker_color"
 
+    // Kachel "Joystick light" im Odin-Menü ("1,1" = links und rechts an, gelesen 27.10.2026, am Portal ebenso laut
+    // Diagnose 1.4). Aus = AYN schaltet die LED-Chips über ihre Einschalt-Pins ab (GPIO 87/88, gelesen 14.12.2026),
+    // dann bleibt jedes Licht dunkel, auch das des Licht-Motors
+    const val LIGHT_TILE_KEY = "joystick_light_enabled"
+    const val LIGHT_TILE_ON = "1,1"
+
     // Zwei Farben "#aarrggbb,#aarrggbb" (links, rechts), so steht der Wert am Odin (gelesen 15.10.2026)
     private val LED_COLORS_FORMAT = Regex("#[0-9a-fA-F]{8},#[0-9a-fA-F]{8}")
 
@@ -36,6 +42,10 @@ object OdinService {
 
     // Setzt die Farbe beider Stick-LEDs. Nur Werte im festen Format werden geschickt
     fun putLedColors(colors: String): Boolean = sendCommand(ledColorsCommand(colors))
+
+    // Schaltet die Kachel "Joystick light" an (wie Tippen auf die Kachel). Nur aufrufen, wenn der Nutzer in StickLab ein
+    // Licht einschaltet (Wunsch Besitzer 14.12.2026), nie im Hintergrund: Wer die Kachel ausschaltet, will dunkle Sticks
+    fun turnLightTileOn(): Boolean = sendCommand(LIGHT_TILE_ON_COMMAND)
 
     // Schalter "Nicht mehr fragen": Android überspringt die Abfrage zur Bildschirmaufnahme
     fun setScreenCaptureAllowed(packageName: String, allowed: Boolean): Boolean =
@@ -56,13 +66,16 @@ object OdinService {
     // "settings put system remap_custom_to_m1_value <Zahl>". Name und Zahl kommen nur aus den festen Listen
     // BackButton/ButtonTarget, darum gibt es hier keinen unerlaubten Wert
     internal fun buttonTargetCommand(button: BackButton, target: ButtonTarget): String =
-        "settings put system ${button.settingKey} ${target.keyCode}"
+        "settings put system ${button.settingKey} ${target.keyCodeFor(button)}"
 
     // "settings put system joystick_led_light_picker_color '<links>,<rechts>'"
     internal fun ledColorsCommand(colors: String): String? {
         if (!LED_COLORS_FORMAT.matches(colors)) return null
         return "settings put system $LED_COLOR_KEY '$colors'"
     }
+
+    // "settings put system joystick_light_enabled 1,1" – fester Text, ohne Wert von außen
+    internal const val LIGHT_TILE_ON_COMMAND = "settings put system $LIGHT_TILE_KEY $LIGHT_TILE_ON"
 
     // "appops set <paket> PROJECT_MEDIA allow|default"
     internal fun screenCaptureCommand(packageName: String, allowed: Boolean): String? {

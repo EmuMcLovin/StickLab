@@ -6,17 +6,20 @@ package com.sticklab.app
 // Tasten im Odin-Layout (4.0b, 26.10.2026)
 
 // Die zwei Tasten hinten an den Griffen (M1 links, M2 rechts) mit ihrer Systemeinstellung.
-// Der Wert der Einstellung ist eine Android-Tastennummer; das Odin-Menü schreibt genau diese Einstellung
-enum class BackButton(val settingKey: String) {
-    M1("remap_custom_to_m1_value"),
-    M2("remap_custom_to_m2_value"),
+// Der Wert der Einstellung ist eine Android-Tastennummer; das Odin-Menü schreibt genau diese Einstellung.
+// defaultKeyCode = Zahl für "Default", je Taste eine eigene (M2 am Odin 3 gemessen 11.12.2026, am Portal gleich).
+// Wurde eine Taste noch nie belegt, gibt es die Einstellung nicht, und die Taste sendet genau diese Zahl
+enum class BackButton(val settingKey: String, val defaultKeyCode: Int) {
+    M1("remap_custom_to_m1_value", 98),     // Android KEYCODE_BUTTON_C, am Odin 3 gemessen (4.0c)
+    M2("remap_custom_to_m2_value", 101),    // Android KEYCODE_BUTTON_Z
 }
 
 // Was M1/M2 senden können: genau die 22 Einträge des Odin-Menüs "M1 key mapping", in derselben Reihenfolge
 // (Entscheidung B1). menuName = Name im Odin-Menü, keyCode = Zahl, die das Menü dafür schreibt.
-// Andere Zahlen schreibt StickLab nie (Plan Regel 7)
+// Andere Zahlen schreibt StickLab nie (Plan Regel 7). Für die Einstellung immer keyCodeFor benutzen, weil
+// "Default" bei M1 und M2 verschiedene Zahlen hat. In Profilen steht für Default weiter die 98
 enum class ButtonTarget(val menuName: String, val keyCode: Int) {
-    DEFAULT("Default", 98),          // = Android KEYCODE_BUTTON_C; was M1 damit sendet, ist ungeprüft
+    DEFAULT("Default", 98),
     MODE("Mode", 110),
     APP_SWITCH("APP_SWITCH", 187),
     HOME("HOME", 3),
@@ -42,6 +45,9 @@ enum class ButtonTarget(val menuName: String, val keyCode: Int) {
     // Eine der vier Tasten A/B/X/Y? Nur deren Namen hängen vom Layout ab
     val isFaceButton: Boolean get() = this == A || this == B || this == X || this == Y
 
+    // Zahl, die für diese Taste in die Systemeinstellung gehört
+    fun keyCodeFor(button: BackButton): Int = if (this == DEFAULT) button.defaultKeyCode else keyCode
+
     // Nächster bzw. vorheriger Eintrag der Liste, am Ende geht es von vorne weiter (Steuerkreuz links/rechts)
     fun stepped(delta: Int): ButtonTarget {
         val count = entries.size
@@ -52,8 +58,12 @@ enum class ButtonTarget(val menuName: String, val keyCode: Int) {
         // Eintrag zu einer gelesenen Zahl, null = keine Zahl aus der Liste
         fun fromKeyCode(keyCode: Int?): ButtonTarget? = entries.firstOrNull { it.keyCode == keyCode }
 
-        // Eintrag zum Text einer Systemeinstellung ("96" → A), null = fehlt oder unbekannt
-        fun fromSettingText(text: String?): ButtonTarget? = fromKeyCode(text?.trim()?.toIntOrNull())
+        // Eintrag zum Text der Systemeinstellung dieser Taste ("96" → A), null = fehlt oder unbekannt.
+        // M2 = 98 gilt auch als Default: Das schrieb StickLab 2.0, bevor die eigene Zahl von M2 bekannt war
+        fun fromSettingText(button: BackButton, text: String?): ButtonTarget? {
+            val keyCode = text?.trim()?.toIntOrNull()
+            return if (keyCode == button.defaultKeyCode) DEFAULT else fromKeyCode(keyCode)
+        }
     }
 }
 

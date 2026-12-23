@@ -257,7 +257,7 @@ private fun TargetStepRow(
                     modifier = Modifier.popOnChange(name),
                 )
                 Text(
-                    text = target?.let { smallTextOf(it, layout) } ?: "",
+                    text = target?.let { smallTextOf(button, it, layout) } ?: "",
                     fontSize = TARGET_SMALL_SIZE,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.alpha(StickLabDimens.DIMMED_ALPHA),
@@ -365,8 +365,8 @@ private fun nameOrDash(target: ButtonTarget?, layout: ControllerLayout): String 
 
 // Kleintext unter dem Namen: was Spiele sehen (Xbox-Name im Xbox-Layout), bzw. Default/None erklärt
 @Composable
-private fun smallTextOf(target: ButtonTarget, layout: ControllerLayout): String = when {
-    target == ButtonTarget.DEFAULT -> stringResource(R.string.target_default)
+private fun smallTextOf(button: BackButton, target: ButtonTarget, layout: ControllerLayout): String = when {
+    target == ButtonTarget.DEFAULT -> stringResource(R.string.target_default, button.defaultKeyCode)
     target == ButtonTarget.NONE -> stringResource(R.string.target_none)
     target.isFaceButton && layout == ControllerLayout.XBOX -> stringResource(R.string.target_games_see_xbox, target.menuName)
     else -> stringResource(R.string.target_games_see, target.menuName)

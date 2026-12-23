@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte auf Englisch: Die App läuft beim Helfer aus der Community (PORTAL_PLAN.md) -->
+<resources>
+    <string name="app_name">StickLab Diagnose</string>
+    <string name="intro">Only looks at your device. Only the optional \"Ask AYN service\" and \"Light check\" change something for a moment, and they ask you first. The report has no serial numbers, accounts or app lists.</string>
+    <string name="collecting">Collecting device information…</string>
+    <string name="ready">Report ready. Record the sticks first, then save or share the report.</string>
+    <string name="record">Start recording</string>
+    <string name="record_stop">Stop recording</string>
+    <string name="save">Save to Downloads</string>
+    <string name="share">Share</string>
+    <string name="share_title">Send report</string>
+    <string name="service_test">Ask AYN service</string>
+    <string name="service_test_start">Start test</string>
+    <string name="service_test_question">This checks if your AYN controller service works like the one on the Odin 3. It changes stick deadzone, sensitivity and trigger deadzone by 0.01, checks the result and sets them back right away. You don\'t need to change any settings.\n\nPlease close your games first and don\'t touch the controller while it runs. It only takes a moment.\n\nIt stops at the first unexpected answer. If it says STOPPED, save the report first, then restart your device and check your sensitivity in the Odin settings.\n\nThis app contains no calibration calls.</string>
+    <string name="service_test_running">Asking the AYN service…</string>
+    <string name="service_test_done">Service test: %1$s\nNow save or share the report.</string>
+    <string name="recording_status">Recording, stops by itself in %1$d s\n\n1. Move both sticks in full circles to the edge.\n2. Press L2 and R2 all the way.\n3. Press A, B, X, Y, L1, R1, L3, R3, Start, Select, M1, M2 and the D-pad in all 4 directions.\n4. Let go of everything for 3 seconds, then tap Stop recording.\n\nReceived so far: %2$s</string>
+    <string name="recording_done">Recording finished. It is now at the end of the report.</string>
+    <string name="light_check">Light check</string>
+    <string name="light_check_start">Start light check</string>
+    <string name="light_check_question">This checks if StickLab can light the 4 LEDs in each stick one by one on your device.\n\nBefore you start:\n1. Turn off Wayfinder or any other light app.\n2. Turn on the Joystick light tile.\n3. Start a video of both sticks, from above.\n\nThen tap Start. For about 4 seconds each LED gets its own color (red, green, blue, white), then a rainbow runs around the sticks for 5 seconds. Afterwards your old light color comes back.\n\nIt uses the built-in AYN service, the same way StickLab\'s Ambilight sets the light color. It only touches the stick lights. No calibration, no deadzone, no buttons.</string>
+    <string name="light_check_running">Light check running…</string>
+    <string name="light_check_done">Light check finished. Please stop the video, then save or share the report. If the report says \"root_log = not received\", also send the file StickLab_light_check_log.txt from your Downloads.</string>
+    <string name="saved">Saved to Downloads: %1$s</string>
+    <string name="save_failed">Could not save the file. Please use Share instead.</string>
+</resources>

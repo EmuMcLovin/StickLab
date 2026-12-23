@@ -20,11 +20,36 @@ class ButtonTargetTest {
 
     @Test
     fun settingTextIsReadOnlyForNumbersFromTheList() {
-        assertEquals(ButtonTarget.A, ButtonTarget.fromSettingText("96"))
-        assertEquals(ButtonTarget.NONE, ButtonTarget.fromSettingText("0"))
-        assertNull(ButtonTarget.fromSettingText("95"))
-        assertNull(ButtonTarget.fromSettingText("null"))
-        assertNull(ButtonTarget.fromSettingText(null))
+        for (button in BackButton.entries) {
+            assertEquals(ButtonTarget.A, ButtonTarget.fromSettingText(button, "96"))
+            assertEquals(ButtonTarget.NONE, ButtonTarget.fromSettingText(button, "0"))
+            assertNull(ButtonTarget.fromSettingText(button, "95"))
+            assertNull(ButtonTarget.fromSettingText(button, "null"))
+            assertNull(ButtonTarget.fromSettingText(button, null))
+        }
+    }
+
+    // Fehlerbericht 09.12.2026: M2 auf "Default" (101) war unbekannt, darum ließ sich kein Profil speichern
+    @Test
+    fun defaultHasItsOwnNumberForEachButton() {
+        assertEquals(98, ButtonTarget.DEFAULT.keyCodeFor(BackButton.M1))
+        assertEquals(101, ButtonTarget.DEFAULT.keyCodeFor(BackButton.M2))
+        assertEquals(ButtonTarget.DEFAULT, ButtonTarget.fromSettingText(BackButton.M1, "98"))
+        assertEquals(ButtonTarget.DEFAULT, ButtonTarget.fromSettingText(BackButton.M2, "101"))
+        // So schrieb es StickLab 2.0 für M2
+        assertEquals(ButtonTarget.DEFAULT, ButtonTarget.fromSettingText(BackButton.M2, "98"))
+        // 101 gehört nur zu M2
+        assertNull(ButtonTarget.fromSettingText(BackButton.M1, "101"))
+    }
+
+    // Was geschrieben wird, muss beim Nachlesen wieder denselben Eintrag ergeben, sonst meldet "Apply" einen Fehler
+    @Test
+    fun everyWrittenNumberIsReadBackAsTheSameEntry() {
+        for (button in BackButton.entries) {
+            for (target in ButtonTarget.entries) {
+                assertEquals(target, ButtonTarget.fromSettingText(button, target.keyCodeFor(button).toString()))
+            }
+        }
     }
 
     @Test

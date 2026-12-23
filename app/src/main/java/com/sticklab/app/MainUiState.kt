@@ -29,6 +29,7 @@ enum class StickSetting { DEADZONE, SENSITIVITY, TRIGGER, CURVE }
 enum class MainDialog {
     NONE, UNSUPPORTED, INTRO, CURVE_MODE_INTRO, AMBILIGHT_LIGHT_OFF, RESTORE, AUTOSET_APPLY, BUTTONS_RESTORE, SENSITIVITY_RESTORE, TRIGGER_RESTORE,
     PROFILE_REPLACE, PROFILE_DELETE, PROFILE_RENAME, PROFILE_COLOR, PROFILES_HELP, PROFILE_RESTORE_ALL,
+    TILE_BY_HAND, UPDATE,
 }
 
 // Zustand des Reiters Profiles (Phase 5a): die 4 Plätze (null = leer), der gewählte Platz (für die Knöpfe),
@@ -78,6 +79,7 @@ class CurveUi {
     // Curve mode (Phase 6c): verfügbar auf bekanntem Gerät mit bekannter Firmware (Plan Regel 7), läuft gerade, Schalter wartet
     // auf das Ergebnis
     val modeAvailable: Boolean = DeviceCheck.current == DeviceSupport.KNOWN
+    val modeForThisDevice: Boolean = DeviceCheck.current != DeviceSupport.NO_CURVE_MODE // false = am Portal auf keiner Firmware
     var modeRunning by mutableStateOf(false)
     var modeBusy by mutableStateOf(false)
 
@@ -150,6 +152,12 @@ class MainUiState {
     // Reiter Settings (5d-2): ist die StickLab-Kachel im Schnellmenü? (Merker der Kachel, E2)
     var tileAdded by mutableStateOf(false)
 
+    // Updates von GitHub (Karte im Reiter Settings und Fenster)
+    val update = UpdateUi()
+
+    // Reiter Lights: Lichteffekte (LICHT_PLAN.md), Ambilight-Werte stehen weiter oben
+    val lights = LightsUi()
+
     // Gewählter Hintergrund (Reiter Settings, 06.11.2026)
     var background by mutableStateOf(AppBackground.DEFAULT)
 
@@ -179,6 +187,8 @@ sealed interface AutoSetUi {
 // Was der Bildschirm auslösen kann. MainActivity führt es aus, denn nur sie spricht mit dem Odin
 interface MainActions {
     val curveActions: CurveActions
+    val updateActions: UpdateActions
+    val lightActions: LightActions
     fun onAutoSetStart()
     fun onAutoSetStop()
     fun onAutoSetDone()
@@ -223,6 +233,7 @@ interface MainActions {
     fun onLightChanged(slider: LightSlider, value: Int)
     fun onLightDefaults()
     fun onAddTile()
+    fun onTileByHand()
     fun onBackgroundChosen(background: AppBackground)
     fun onIntroConfirmed()
     fun onDialogDismissed()

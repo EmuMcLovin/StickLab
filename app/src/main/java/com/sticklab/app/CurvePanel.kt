@@ -124,6 +124,7 @@ fun CurvePanel(
 // Hinweis unten in der linken Karte: was mit den Kurven gerade geschieht
 @StringRes
 private fun curveHint(curve: CurveUi): Int = when {
+    !curve.modeForThisDevice -> R.string.curve_mode_device
     !curve.modeAvailable -> R.string.curve_mode_firmware
     curve.modeRunning -> R.string.curve_mode_running_hint
     else -> R.string.curve_mode_off_hint

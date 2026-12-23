@@ -147,7 +147,7 @@ class ProfileTileService : TileService() {
     // Werte am Odin lesen (nur lesen, wie die Profil-Zeile der App). null = nicht lesbar.
     // Steht im Protokoll: zeigt, ob der Live-Weg ohne offene App geht (Vorher-Test R113)
     private fun readOdin(live: OdinMapping): OdinValues? {
-        val result = ProfileSnapshot(live, ButtonMappingControl(contentResolver), CurveStore(this)::load).read()
+        val result = ProfileSnapshot(live, ButtonMappingControl(contentResolver), CurveStore(this)::load, LightStore(this)::load).read()
         Log.i(TAG, "Live-Weg verbunden=${live.isConnected}, gelesen: $result")
         return (result as? ProfileSnapshot.Result.Read)?.values
     }

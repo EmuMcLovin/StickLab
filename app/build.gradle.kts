@@ -15,8 +15,8 @@ android {
         minSdk = 30
         targetSdk = 37
         // 1 = v1.0 auf GitHub. Bei jeder veröffentlichten Version erhöhen, sonst lässt Android das Update nicht zu
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 6
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -40,6 +40,8 @@ android {
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols += "**/libslmirror.so"
+            // Licht-Motor (LICHT_PLAN.md, LD7): ebenso unverändert, Prüfsumme in LightMotor.PROGRAM_SHA256
+            keepDebugSymbols += "**/libsllight.so"
         }
     }
     compileOptions {

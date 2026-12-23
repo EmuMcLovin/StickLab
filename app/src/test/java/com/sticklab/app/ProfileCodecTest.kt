@@ -129,4 +129,12 @@ class ProfileCodecTest {
         val decoded = ProfileCodec.decode(stored, "Ersatz")
         assertEquals(Profile.MAX_NAME_LENGTH, decoded.name.length)
     }
+
+    // Licht im Profil (LD4, 2.1-beta3): kommt genau zurück; Profile von vorher haben keins und lassen das Licht in Ruhe
+    @Test
+    fun lightSurvivesAndOldProfilesHaveNone() {
+        val withLight = shooter.copy(light = LightConfig(base = LightBase.EFFECT, effect = LightEffect.WAVE, speed = 7))
+        assertEquals(withLight, ProfileCodec.decode(ProfileCodec.encode(withLight), "Ersatz"))
+        assertEquals(null, ProfileCodec.decode(ProfileCodec.encode(shooter), "Ersatz").light)
+    }
 }

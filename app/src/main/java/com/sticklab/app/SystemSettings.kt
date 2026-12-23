@@ -8,10 +8,12 @@ import android.provider.Settings
 // Geschrieben wird nie hier, sondern nur über OdinService (feste Befehle, Plan Regel 7)
 object SystemSettings {
 
-    // Wert als Text, null = nicht vorhanden oder von Android verweigert
-    fun readText(resolver: ContentResolver, key: String): String? =
+    // Wert als Text, null = von Android verweigert (oder nicht vorhanden, wenn whenMissing fehlt).
+    // whenMissing = was gilt, solange es die Einstellung noch gar nicht gibt. Das ist an einem Odin normal:
+    // Sie entsteht erst, wenn man sie im Odin-Menü das erste Mal ändert (Fehlerbericht und Portal, 09.12.2026)
+    fun readText(resolver: ContentResolver, key: String, whenMissing: String? = null): String? =
         try {
-            Settings.System.getString(resolver, key)
+            Settings.System.getString(resolver, key) ?: whenMissing
         } catch (t: Throwable) {
             null
         }

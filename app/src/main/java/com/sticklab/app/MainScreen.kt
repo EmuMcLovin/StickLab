@@ -154,6 +154,8 @@ private fun TabPage(tab: MainTab, state: MainUiState, actions: MainActions) {
             onRestore = actions::onRestoreButtonsClicked,
         )
         MainTab.LIGHTS -> LightsTab(
+            lights = state.lights,
+            actions = actions.lightActions,
             ambilightRunning = state.ambilightRunning,
             skipPrompt = state.skipPrompt,
             lightValues = state.lightValues,
@@ -167,8 +169,11 @@ private fun TabPage(tab: MainTab, state: MainUiState, actions: MainActions) {
             activeProfileName = state.profiles.activeSlot?.let { state.profiles.slots.getOrNull(it)?.name },
             tileAdded = state.tileAdded,
             onAddTile = actions::onAddTile,
+            onTileByHand = actions::onTileByHand,
             background = state.background,
             onBackgroundChosen = actions::onBackgroundChosen,
+            update = state.update,
+            updateActions = actions.updateActions,
         )
     }
 }
@@ -280,7 +285,7 @@ private val WARNING_TEXTS = setOf(
     // Reiter Buttons: M1/M2 nicht gespeichert; gewählt, aber noch nicht übernommen (Entwurf: orange)
     R.string.status_buttons_failed, R.string.status_not_applied,
     // Reiter Profiles: nicht gespeichert (Wert fehlt, Auto-Set läuft, Datei nicht geschrieben)
-    R.string.status_profile_missing_deadzone, R.string.status_profile_missing_sensitivity,
+    R.string.status_profile_missing_deadzone, R.string.status_profile_deadzone_too_high, R.string.status_profile_missing_sensitivity,
     R.string.status_profile_missing_trigger, R.string.status_profile_missing_buttons,
     R.string.status_profile_autoset_running, R.string.status_profile_store_failed,
     // Reiter Profiles, Use / Restore everything (5b-1): ein Teil nicht gesetzt, nichts gesetzt, Original unbekannt
@@ -391,8 +396,22 @@ private fun MainDialogs(state: MainUiState, actions: MainActions) {
             onDismiss = actions::onDialogDismissed,
             showCancel = true,
         )
+        // Reiter Settings: Kachel von Hand hinzufügen oder verschieben (nur Anleitung)
+        MainDialog.TILE_BY_HAND -> TileByHandDialog(onDismiss = actions::onDialogDismissed)
+        // Neue Version auf GitHub: Nur "Update" lädt und installiert sie
+        MainDialog.UPDATE -> UpdateDialog(state.update, actions.updateActions)
         // Übrige Fenster des Reiters Profiles: ändern nur die eigene Datei, nie etwas am Odin
         else -> ProfileDialogs(state, actions)
+    }
+    // Farbfenster des Reiters Lights: eigener Zustand (lights.colorTarget), unabhängig von state.dialog
+    state.lights.colorTarget?.let { target ->
+        LightColorDialog(
+            target = target,
+            config = state.lights.config,
+            onChoose = actions.lightActions::onColorChosen,
+            onRemove = actions.lightActions::onRemoveTarget,
+            onDismiss = actions.lightActions::onColorDialogClosed,
+        )
     }
 }
 

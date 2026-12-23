@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.1 (2026-12-23)
+
+Stick light effects, support for the Odin 3 Portal and updates from inside the app.
+
+### Added
+
+- **Stick light effects.** The Lights tab is new and has two parts, Background and Reactions, with a live preview.
+  - **Color:** your own color for each stick, picked on a color wheel, or the same color on both.
+  - **Effect:** Rainbow (runs around each stick), My colors (2 to 6 of your colors, changing smoothly), Wave (across both sticks), Breathing, Chroma, Fire & Ice and Battery (shows how full your battery is). With speed, brightness and, where it fits, direction.
+  - **Ambilight:** the sticks follow the colors on your screen, as before, but smoother. In dark scenes they keep a faint glow instead of going off suddenly.
+  - **Reactions:** direction light (the LEDs on the side you push the stick light up), trigger glow (the harder you press L2 or R2, the brighter that stick gets) and button flash (up to 12 buttons, each in a color you choose). L2 and R2 with a color tint their stick more and more the harder you press. Reactions have their own brightness and work on top of a color or an effect, or on their own. Games see no difference.
+- **Each LED on its own.** Each stick has 4 LEDs. To light them one by one, StickLab starts a small helper program, the same way Curve mode does. It works on the Odin 3 with firmware 1.0.0.187 and on the Odin 3 Portal. On other firmware, colors and effects use one color per stick.
+- **Profiles keep their light.** Saving a profile now also saves its light, and switching profiles, also from the tile, switches the light too. Older profiles leave the light as it is. "Restore everything" also gives back the light color you had before StickLab.
+- **Support for the Odin 3 Portal:** deadzone, Auto-Set, sensitivity, trigger deadzone, M1/M2, profiles, the Quick Settings tile, the live view, light effects and Ambilight. Curve mode is Odin 3 only for now, on the Portal there is no switch for it.
+- **Updates from inside the app:** once a day StickLab checks GitHub for a new version and shows what changed. One tap on Update downloads it, checks it and installs it. The first time, Android asks you to allow StickLab to install apps. You can turn the daily check off in the Settings tab.
+- **A clear message** if a profile cannot be saved because a deadzone above 20 % is set in the Odin menu.
+
+### Changed
+
+- **StickLab turns on the "Joystick light" tile** when you choose a light. If you turn the tile off, the sticks stay dark until you turn it on again.
+- **StickLab now uses the internet,** but only to check and download its own releases from GitHub. Nothing about you or your device is sent.
+- **Transparent status bar and navigation bar** on every device.
+- **The steps to add the tile by hand** are now behind the "By hand" button in the Settings tab.
+
+### Fixed
+
+- **Saving a profile works if M1 or M2 was never changed.** StickLab 2.0 said "M1/M2 could not be read" if a button was never set in the Odin menu or if M2 was set to "Default".
+- **"Default" for M2 is now the real default.** 2.0 gave M2 the default of M1.
+- **"Restore everything" also works on an Odin where some values were never changed.** StickLab now remembers the value that is really active before it changes anything.
+- **The deadzone sliders start at the active value** if the deadzone was never changed in the Odin menu. Before, they showed 2 %.
+
+### Known limitations
+
+- After a restart of your Odin, light effects and reactions start again when you open StickLab.
+- At very low brightness, effects look less smooth.
+- Reactions pause while Ambilight is running.
+- "Restore everything" does not turn the "Joystick light" tile off again if StickLab turned it on.
+
+### Updating from 1.0 or 2.0
+
+These versions cannot look for updates yet. Install 2.1 by hand once, over your current version. After that, StickLab tells you about new versions.
+
 ## 2.0 (2026-11-06)
 
 A complete rework: StickLab now covers sticks, triggers, buttons and lights, and all of it fits into profiles.

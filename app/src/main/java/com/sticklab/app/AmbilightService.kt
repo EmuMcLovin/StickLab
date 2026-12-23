@@ -16,11 +16,13 @@ import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 // Läuft im Hintergrund, liest den Bildschirm mit und färbt die Sticks
@@ -32,6 +34,34 @@ class AmbilightService : Service() {
 
         @Volatile
         var running = false
+            private set
+
+        // Wird im Haupt-Thread gerufen, wenn das Ambilight startet oder endet (auch wenn StickLab es wegen eines Lichteffekts
+        // beendet oder Android die Bildschirmaufnahme stoppt). MainActivity zeigt damit den echten Zustand am Schalter –
+        // vorher zeigte er nach einem Stopp durch StickLab weiter "an" (Helfer am Portal, 13.12.2026)
+        @Volatile
+        var onRunningChanged: ((Boolean) -> Unit)? = null
+
+        // Die Farben, die das Ambilight gerade zeigt (0xRRGGBB je Stick). Der Licht-Antrieb holt sie sich und gibt sie über den
+        // Licht-Motor aus (LightEngine.drivesAmbilight). null = noch keine
+        @Volatile
+        var shownColors: LeftRight<Int>? = null
+            private set
+
+        // Takt des Überblendens: 16 ms ≈ 60 Bilder pro Sekunde. Die Regler (LightSettings slow/fast) sind für 25 ms gemacht,
+        // darum rechnet perTick sie auf den neuen Takt um – das Überblenden bleibt gleich schnell, nur feiner
+        private const val TICK_MS = 16L
+        private const val SETTINGS_TICK_MS = 25.0
+
+        // Anteil je Takt so umrechnen, dass nach derselben Zeit gleich viel übergeblendet ist wie mit 25 ms
+        private fun perTick(share: Float): Float = 1f - (1.0 - share).pow(TICK_MS / SETTINGS_TICK_MS).toFloat()
+
+        private val mainHandler = Handler(Looper.getMainLooper())
+
+        private fun setRunning(value: Boolean) {
+            running = value
+            mainHandler.post { onRunningChanged?.invoke(value) }
+        }
 
         // Größe des verkleinerten Bildes, das Android liefert
         private const val W = 96
@@ -58,6 +88,7 @@ class AmbilightService : Service() {
     private val target = IntArray(6)
     private val current = FloatArray(6)
     private val sent = IntArray(6) { -1 }
+    private val lastVisible = IntArray(6)   // letzte nicht schwarze Farbe je Stick (für das Nachglühen)
     private var ticking = false
     private var lastFrame = 0L
 
@@ -109,7 +140,7 @@ class AmbilightService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.surface, null, h
         )
 
-        running = true
+        setRunning(true)
         return START_NOT_STICKY
     }
 
@@ -174,9 +205,7 @@ class AmbilightService : Service() {
         val mx = maxOf(r, g, b)
         var mn = minOf(r, g, b)
         if (mx < 1) {
-            target[out] = 0
-            target[out + 1] = 0
-            target[out + 2] = 0
+            setDarkTarget(out)
             return
         }
         val f = (((mx - mn) * 100 / mx - 5) * 5).coerceIn(0, 100)
@@ -195,18 +224,32 @@ class AmbilightService : Service() {
         g = (g * v / mx * (100 - (100 - GREEN) * s2 / 100) / 100).coerceIn(0, 255)
         b = (b * v / mx * BLUE / 100).coerceIn(0, 255)
         if (r < 3 && g < 3 && b < 3) {
-            r = 0
-            g = 0
-            b = 0
+            setDarkTarget(out)
+            return
         }
         target[out] = r
         target[out + 1] = g
         target[out + 2] = b
+        lastVisible[out] = r
+        lastVisible[out + 1] = g
+        lastVisible[out + 2] = b
     }
 
-    // Läuft 20-mal pro Sekunde und blendet weich zur Zielfarbe
+    // Bild (fast) schwarz: früher gingen die Sticks dann aus, das sah hart aus (Besitzer 13.12.2026). Jetzt "Nachglühen":
+    // die letzte sichtbare Farbe dieses Sticks ganz schwach (hellster Kanal = AmbilightTuning.ember). 0 = aus wie früher
+    private fun setDarkTarget(out: Int) {
+        val ember = AmbilightTuning.ember
+        val brightest = maxOf(lastVisible[out], lastVisible[out + 1], lastVisible[out + 2])
+        for (i in out until out + 3) {
+            target[i] = if (ember <= 0 || brightest <= 0) 0 else lastVisible[i] * ember / brightest
+        }
+    }
+
+    // Läuft ca. 60-mal pro Sekunde (vorher 40, Wunsch Besitzer 13.12.2026: "60 Hz wäre mega flüssig") und blendet weich zur
+    // Zielfarbe. Über den Licht-Motor kommt jedes Bild an; über die Einstellung bremst der Befehl selbst (15–18 ms) auf ca. 20
     private val tick = object : Runnable {
         override fun run() {
+            AmbilightTuning.refresh(this@AmbilightService)
             var moving = false
             for (s in 0..1) {
                 val o = s * 3
@@ -216,12 +259,15 @@ class AmbilightService : Service() {
                     for (i in o until o + 3) current[i] = target[i].toFloat()
                     continue
                 }
-                val a = if (dmax > 70f) FAST else SLOW
+                // Trägheit nach Auge abstimmbar (AmbilightTuning.speed, 1 = wie die Regler)
+                val a = (perTick(if (dmax > 70f) FAST else SLOW) * AmbilightTuning.speed.toFloat()).coerceIn(0f, 1f)
                 for (i in o until o + 3) current[i] += (target[i] - current[i]) * a
                 moving = true
             }
 
-            val threshold = if (moving) 2 else 1
+            // Über den Motor jede Stufe schicken (flüssig); über die Einstellung erst ab 2 Stufen, solange sich etwas bewegt
+            val viaMotor = LightEngine.drivesAmbilight
+            val threshold = if (moving && !viaMotor) 2 else 1
             var changed = false
             for (i in 0 until 6) {
                 if (abs(current[i].roundToInt() - sent[i]) >= threshold) changed = true
@@ -232,11 +278,16 @@ class AmbilightService : Service() {
                 sent.fill(-1)
             } else if (changed) {
                 for (i in 0 until 6) sent[i] = current[i].roundToInt()
-                OdinService.putLedColors("${hex(0)},${hex(3)}")
+                shownColors = LeftRight(
+                    LightColor.rgb(sent[0], sent[1], sent[2]),
+                    LightColor.rgb(sent[3], sent[4], sent[5]),
+                )
+                // Mit Licht-Motor holt sich der Licht-Antrieb die Farben selbst (braucht den Schalter "Joystick light" nicht)
+                if (!viaMotor) OdinService.putLedColors("${hex(0)},${hex(3)}")
             }
 
             if (moving && running) {
-                handler?.postDelayed(this, 25)
+                handler?.postDelayed(this, TICK_MS)
             } else {
                 ticking = false
             }
@@ -261,7 +312,8 @@ class AmbilightService : Service() {
     }
 
     override fun onDestroy() {
-        running = false
+        setRunning(false)
+        shownColors = null
         val h = handler
         val t = thread
         val r = reader

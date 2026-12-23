@@ -10,9 +10,12 @@ class ButtonMappingControl(private val resolver: ContentResolver) {
 
     enum class Result { SAVED, FAILED }
 
+    // Einstellung als Text. Noch nie belegt = Default (sonst ließ sich kein Profil speichern, Fehlerbericht 09.12.2026)
+    fun readText(button: BackButton): String? =
+        SystemSettings.readText(resolver, button.settingKey, whenMissing = button.defaultKeyCode.toString())
+
     // Gerade eingestellte Belegung, null = nicht lesbar oder keine Zahl aus der Menü-Liste
-    fun read(button: BackButton): ButtonTarget? =
-        ButtonTarget.fromSettingText(SystemSettings.readText(resolver, button.settingKey))
+    fun read(button: BackButton): ButtonTarget? = ButtonTarget.fromSettingText(button, readText(button))
 
     // Gerade eingestelltes Layout (Xbox/Odin), bestimmt die Namen von A/B/X/Y
     fun layout(): ControllerLayout =

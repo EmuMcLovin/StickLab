@@ -42,6 +42,9 @@ data class Profile(
     val m1: ButtonTarget,                    // Belegung von M1 (Z2)
     val m2: ButtonTarget,                    // Belegung von M2 (Z2)
     val lightMode: LightMode,
+    // Licht-Einstellung des Profils (LICHT_PLAN.md, LD4 vom 12.12.2026). null = Profil von vor 2.1-beta3 ohne Licht:
+    // "Use" lässt das Licht dann, wie es ist (wie bisher, P7)
+    val light: LightConfig? = null,
 ) {
     // Wirkt ein Teil dieses Profils nur im Curve mode? (Kurve, äußere und Anti-Deadzone, Trigger-Grenze)
     val needsCurveMode: Boolean get() = curves.left.needsCurveMode || curves.right.needsCurveMode
