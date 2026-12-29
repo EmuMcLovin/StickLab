@@ -12,6 +12,8 @@ class ServiceCallCheck(
     // Liest eine Systemeinstellung, null = nicht vorhanden
     private val readSetting: (key: String) -> String?,
     private val service: MappingCalls,
+    private val expectedLastCode: Int = LAST_CODE_ODIN3,
+    private val minStickDeadzone: Float = 0.0f,
 ) {
 
     // Beendet den Ablauf an jeder Stelle mit einem Grund für den Bericht
@@ -56,13 +58,13 @@ class ServiceCallCheck(
     // nach vorne gerutscht sein (sonst könnte 15 die Kalibrierung treffen, die am Odin 3 auf 16 liegt).
     // Zuerst mit der schon bewiesenen 13, ob der Dienst eine falsche Kennung wirklich ablehnt
     private fun checkAllCallsExist() {
-        for (code in listOf(TunedValue.STICK_DEADZONE.readCode, LAST_CODE_ODIN3)) {
+        for (code in listOf(TunedValue.STICK_DEADZONE.readCode, expectedLastCode)) {
             val reply = service.probe(code)
             log("probe $code", reply)
             if (reply != Reply.Rejected(WRONG_TOKEN_ERROR)) throw Stop("probe of call $code was not rejected as expected")
         }
         // Nur zur Information: Hat der Dienst neue Aufrufe am Ende dazubekommen?
-        log("probe ${LAST_CODE_ODIN3 + 1}", service.probe(LAST_CODE_ODIN3 + 1))
+        log("probe ${expectedLastCode + 1}", service.probe(expectedLastCode + 1))
     }
 
     private fun checkStickDeadzone(settings: Map<String, String?>) {
@@ -150,9 +152,12 @@ class ServiceCallCheck(
         if (reply != Reply.Empty) throw Stop("call ${value.writeCode} does not answer like a write call")
     }
 
+    private fun plausibleRange(value: TunedValue): ClosedFloatingPointRange<Float> =
+        if (value == TunedValue.STICK_DEADZONE) minStickDeadzone..value.plausible.endInclusive else value.plausible
+
     // Ein kleiner Schritt weg vom jetzigen Wert, immer im Bereich des Menüs
     private fun neighbour(current: Float, value: TunedValue): Float =
-        if (current - TEST_STEP >= value.plausible.start) current - TEST_STEP else current + TEST_STEP
+        if (current - TEST_STEP >= plausibleRange(value).start) current - TEST_STEP else current + TEST_STEP
 
     // ---------- Einstellungen ----------
 
@@ -165,7 +170,7 @@ class ServiceCallCheck(
             for (side in Side.entries) {
                 val key = value.settingKey(side) ?: continue
                 val number = number(settings[key]) ?: return "${value.label} ${side.label} was never set in the Odin settings"
-                if (number !in value.plausible) return "${value.label} ${side.label} is ${ReportText.number(number)}, outside the tested range"
+                if (number !in plausibleRange(value)) return "${value.label} ${side.label} is ${ReportText.number(number)}, outside the tested range"
             }
         }
         return null
@@ -205,7 +210,12 @@ class ServiceCallCheck(
             section.entries.lastOrNull { (key, _) -> key == "result" }?.second ?: ReportText.MISSING
 
         // Letzte Aufrufnummer am Odin 3 (44 Einträge ab 1, PROJEKT_DOKU "Code der Odin-Apps")
-        private const val LAST_CODE_ODIN3 = 44
+        // und am AYN Thor (42 Einträge ab 1, TouchMapping 3.0)
+        const val LAST_CODE_ODIN3 = 44
+        const val LAST_CODE_THOR = 42
+
+        // AYN Thor klemmt Stick-Deadzone in librsinput.so auf mindestens 5 % (fmax(d0, 0.05))
+        const val MIN_STICK_DEADZONE_THOR = 0.05f
 
         // So lehnt Android einen Aufruf mit falscher Kennung ab
         private const val WRONG_TOKEN_ERROR = "SecurityException"

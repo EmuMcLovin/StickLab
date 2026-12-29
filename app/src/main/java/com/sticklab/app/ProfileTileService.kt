@@ -137,7 +137,7 @@ class ProfileTileService : TileService() {
     // Dieselben Wege wie "Use" in der App (MainActivity.createProfilesController)
     private fun applierFor(live: OdinMapping) = ProfileApplier(
         OdinControlsSetter(
-            DeadzoneControl(live),
+            DeadzoneControl(live, DeviceCheck.currentMinStickDeadzone),
             TriggerControl(live),
             SensitivityControl(live),
             ButtonMappingControl(contentResolver),
@@ -164,7 +164,13 @@ class ProfileTileService : TileService() {
         tile.subtitle = getString(
             note ?: when {
                 autoSetRunning() -> R.string.tile_autoset_running
-                active != null && ProfileSlots.badgeOf(active, profile, active, odin) == SlotBadge.CHANGED -> R.string.tile_changed
+                active != null && ProfileSlots.badgeOf(
+                    active,
+                    profile,
+                    active,
+                    odin,
+                    compareButtons = DeviceCheck.currentHasBackButtons,
+                ) == SlotBadge.CHANGED -> R.string.tile_changed
                 curvesWithoutCurveMode(profile) -> R.string.tile_curve_mode_off
                 else -> R.string.tile_subtitle
             },

@@ -20,6 +20,7 @@ class ProfilesController(
     private val originals: OriginalValues,
     private val mapping: OdinMapping,
     private val onOdinValuesSet: () -> Unit,
+    private val includeButtons: Boolean = DeviceCheck.currentHasBackButtons,
 ) {
     private val store = ProfileStore(context)
     private val curveStore = CurveStore(context)
@@ -142,8 +143,8 @@ class ProfilesController(
     // Die gemerkten Werte von vor StickLab 2 (OriginalValues). Ein Teil ohne Original (für eine Seite nicht
     // gemerkt) bleibt, wie er ist
     private fun originalTargets(): ProfileTargets {
-        val m1 = originals.buttonTarget(BackButton.M1)
-        val m2 = originals.buttonTarget(BackButton.M2)
+        val m1 = if (includeButtons) originals.buttonTarget(BackButton.M1) else null
+        val m2 = if (includeButtons) originals.buttonTarget(BackButton.M2) else null
         return ProfileTargets(
             deadzone = bothSides(originals::deadzone),
             triggerDeadzone = bothSides(originals::triggerDeadzone),
@@ -167,17 +168,21 @@ class ProfilesController(
         val t = text
         val now = profiles.odinValues
         val layout = ui.controllerLayout
-        val rows = listOf(
-            restoreRow(R.string.profile_label_deadzone, now?.deadzone?.let(t::deadzone), targets.deadzone?.let(t::deadzone)),
-            restoreRow(R.string.profile_label_trigger, now?.triggerDeadzone?.let(t::trigger), targets.triggerDeadzone?.let(t::trigger)),
-            restoreRow(R.string.profile_label_sensitivity, now?.sensitivity?.let(t::sensitivity), targets.sensitivity?.let(t::sensitivity)),
-            restoreRow(
-                R.string.profile_label_buttons,
-                now?.let { t.buttons(it.m1, it.m2, layout) },
-                targets.buttons?.let { t.buttons(it.getValue(BackButton.M1), it.getValue(BackButton.M2), layout) },
-            ),
-            restoreRow(R.string.profile_label_curve, t.curve(curveStore.load()), t.curve(Profile.DEFAULT_CURVES)),
-        )
+        val rows = buildList {
+            add(restoreRow(R.string.profile_label_deadzone, now?.deadzone?.let(t::deadzone), targets.deadzone?.let(t::deadzone)))
+            add(restoreRow(R.string.profile_label_trigger, now?.triggerDeadzone?.let(t::trigger), targets.triggerDeadzone?.let(t::trigger)))
+            add(restoreRow(R.string.profile_label_sensitivity, now?.sensitivity?.let(t::sensitivity), targets.sensitivity?.let(t::sensitivity)))
+            if (includeButtons) {
+                add(
+                    restoreRow(
+                        R.string.profile_label_buttons,
+                        now?.let { t.buttons(it.m1, it.m2, layout) },
+                        targets.buttons?.let { t.buttons(it.getValue(BackButton.M1), it.getValue(BackButton.M2), layout) },
+                    ),
+                )
+            }
+            add(restoreRow(R.string.profile_label_curve, t.curve(curveStore.load()), t.curve(Profile.DEFAULT_CURVES)))
+        }
         var message = context.getString(R.string.profile_restore_all_text) + "\n\n" + rows.joinToString("\n")
         if (isCapped(targets)) message += "\n\n" + context.getString(R.string.profile_restore_all_capped)
         return message
@@ -359,17 +364,15 @@ class ProfilesController(
         val new = values.toProfile(old.name, old.color)
         val t = text
         val layout = ui.controllerLayout
-        val rows = listOf(
-            row(R.string.profile_label_deadzone, t.deadzone(old.deadzone), t.deadzone(new.deadzone)),
-            row(R.string.profile_label_trigger, t.trigger(old.triggerDeadzone), t.trigger(new.triggerDeadzone)),
-            row(R.string.profile_label_sensitivity, t.sensitivity(old.sensitivity), t.sensitivity(new.sensitivity)),
-            row(
-                R.string.profile_label_curve,
-                t.curve(old.curves),
-                t.curve(new.curves),
-            ),
-            row(R.string.profile_label_buttons, t.buttons(old.m1, old.m2, layout), t.buttons(new.m1, new.m2, layout)),
-        )
+        val rows = buildList {
+            add(row(R.string.profile_label_deadzone, t.deadzone(old.deadzone), t.deadzone(new.deadzone)))
+            add(row(R.string.profile_label_trigger, t.trigger(old.triggerDeadzone), t.trigger(new.triggerDeadzone)))
+            add(row(R.string.profile_label_sensitivity, t.sensitivity(old.sensitivity), t.sensitivity(new.sensitivity)))
+            add(row(R.string.profile_label_curve, t.curve(old.curves), t.curve(new.curves)))
+            if (includeButtons) {
+                add(row(R.string.profile_label_buttons, t.buttons(old.m1, old.m2, layout), t.buttons(new.m1, new.m2, layout)))
+            }
+        }
         return context.getString(R.string.profile_replace_text) + "\n\n" + rows.joinToString("\n")
     }
 

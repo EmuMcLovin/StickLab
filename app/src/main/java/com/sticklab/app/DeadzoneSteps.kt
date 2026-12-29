@@ -15,6 +15,9 @@ object DeadzoneSteps {
     // Höchste Reglerstellung = obere Grenze aus SettingLimits.DEADZONE (20 % → 200 Schritte)
     val MAX_STEP: Int = (SettingLimits.DEADZONE.endInclusive / STEP_FRACTION).roundToInt()
 
+    // Kleinste Reglerstellung für eine Geräte-Untergrenze (z. B. 5 % auf dem AYN Thor → Schritt 50)
+    fun minStep(minFraction: Float): Int = toStep(minFraction)
+
     // Startwert des Reglers, wenn der gespeicherte Wert nicht gelesen werden kann (wie v1.0: 2 %)
     const val FALLBACK_FRACTION = 0.02f
 

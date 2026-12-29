@@ -1,6 +1,6 @@
 # StickLab
 
-Stick, trigger and button settings for the AYN Odin 3 and Odin 3 Portal: profiles, response curves, stick light effects and Ambilight. No root needed.
+Stick, trigger and button settings for the AYN Odin 3, Odin 3 Portal and AYN Thor: profiles, response curves, stick light effects and Ambilight. No root needed.
 
 ![Profiles](docs/screenshots/profiles.png)
 
@@ -89,11 +89,12 @@ All changes, also from older versions, are in the [changelog](CHANGELOG.md).
 
 ## Good to know
 
-- Works only on the AYN Odin 3 and Odin 3 Portal. On any other device StickLab sends nothing to the device.
-- Curve mode only runs on the Odin 3 with firmware versions it has been tested on, so far 1.0.0.187. It stays off on the Portal and on other firmware. Everything else does not depend on it.
+- Works only on the AYN Odin 3, Odin 3 Portal and AYN Thor. On any other device StickLab sends nothing to the device.
+- On the AYN Thor (tested on firmware 1.0.0.377, QCS8550/kalama), Curve mode stays off, the Buttons tab is hidden because there are no M1/M2 back buttons, and stick deadzone starts at 5 % because the Thor firmware enforces a 5 % minimum (Auto-Set stays off). The AYN Thor Lite (Snapdragon 865) is not tested yet and remains unsupported.
+- Curve mode only runs on the Odin 3 with firmware versions it has been tested on, so far 1.0.0.187. It stays off on the Portal, the Thor and other firmware. Everything else does not depend on it.
 - The "Joystick light" tile in Quick Settings is the main switch for the stick LEDs. StickLab turns it on when you choose a light. Turn it off and the sticks go dark, turn it on and your light comes back. "Restore everything" leaves the tile as it is.
 - After a restart of your Odin, open StickLab once to start light effects and reactions again.
-- The LEDs one by one and the reactions work on the Odin 3 (firmware 1.0.0.187) and on the Odin 3 Portal. On other firmware, colors and effects use one color per stick. Reactions pause while Ambilight is running.
+- The LEDs one by one and the reactions work on the Odin 3 (firmware 1.0.0.187), the Odin 3 Portal and the AYN Thor. On other firmware, colors and effects use one color per stick. Reactions pause while Ambilight is running.
 - Curve mode has been tested in games through GameNative, the virtual controller also with GeForce NOW. Other games and emulators may treat it differently, so please report what you find.
 - Apps that protect their screen content (for example the YouTube app or Netflix) are seen as black, so the LEDs stay dark or only glow faintly. YouTube in the browser works.
 - The switch "Don't ask again" skips the Android screen capture prompt. It is off by default.

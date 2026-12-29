@@ -17,7 +17,7 @@ class ProfileSwitcher(private val context: Context, private val applier: Profile
     }
 
     fun switchTo(slot: Int, profile: Profile): Outcome {
-        val report = applier.apply(ProfileTargets.of(profile))
+        val report = applier.apply(ProfileTargets.of(profile, includeButtons = DeviceCheck.currentHasBackButtons))
         val curvesStored = CurveStore(context).save(profile.curves)
         val stored = store.setActiveSlot(slot) && curvesStored
         val outcome = Outcome(report, stored)

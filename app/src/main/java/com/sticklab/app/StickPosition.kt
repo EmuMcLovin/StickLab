@@ -49,6 +49,10 @@ object TriggerPressure {
     // Wandelt den Achsen-Wert von Android in Prozent. Begrenzt auf 0–100 %, ungültige Zahlen → 0 %
     fun percentOf(axisValue: Float): Float =
         if (axisValue.isFinite()) axisValue.coerceIn(0f, 1f) * PERCENT else 0f
+
+    // Liest zwei mögliche Trigger-Achsen (Xbox: LTRIGGER/RTRIGGER, Odin: BRAKE/GAS)
+    fun percentOfAxes(primary: Float, fallback: Float): Float =
+        maxOf(percentOf(primary), percentOf(fallback))
 }
 
 // Alles, was die Live-Anzeige auf einmal zeigt: beide Sticks und beide Trigger

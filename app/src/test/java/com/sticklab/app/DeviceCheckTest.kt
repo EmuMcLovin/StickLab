@@ -12,6 +12,7 @@ class DeviceCheckTest {
 
     private val knownDisplay = "Odin3_V1.0.0.187_20260616_193307_user"
     private val portalDisplay = "Odin3Portal_V1.0.0.259_20261202_175755_user"
+    private val thorDisplay = "Thor_V1.0.0.377_20260206_165408_user"
 
     @Test
     fun odinWithMeasuredFirmwareIsKnown() {
@@ -59,8 +60,28 @@ class DeviceCheckTest {
     }
 
     @Test
+    fun thorNeverGetsCurveModeAndHasExpectedCapabilities() {
+        val sameNumberAsOdin3 = "Thor_V1.0.0.187_20260616_193307_user"
+        for (display in listOf(thorDisplay, sameNumberAsOdin3, knownDisplay, "irgendetwas", null)) {
+            assertEquals("$display", DeviceSupport.NO_CURVE_MODE, DeviceCheck.classify("AYN Thor", display))
+        }
+        assertEquals("1.0.0.377", DeviceCheck.firmwareVersion(OdinModel.AYN_THOR, thorDisplay))
+        assertNull(DeviceCheck.firmwareVersion(OdinModel.AYN_THOR, portalDisplay))
+        assertTrue(DeviceCheck.usesLightMotor("AYN Thor", thorDisplay))
+        assertFalse(DeviceCheck.usesLightMotor("Odin3", "Odin3_V1.0.0.200_20270101_000000_user"))
+        assertTrue(DeviceCheck.usesLightMotor("Odin3 Portal", portalDisplay))
+        assertFalse(DeviceCheck.hasBackButtons("AYN Thor"))
+        assertTrue(DeviceCheck.hasBackButtons("Odin3"))
+        assertTrue(DeviceCheck.hasBackButtons("Odin3 Portal"))
+        assertEquals(0.05f, DeviceCheck.minStickDeadzone("AYN Thor"), 0.0001f)
+        assertEquals(0.0f, DeviceCheck.minStickDeadzone("Odin3"), 0.0001f)
+        assertFalse(DeviceCheck.supportsAutoSet("AYN Thor"))
+        assertTrue(DeviceCheck.supportsAutoSet("Odin3"))
+    }
+
+    @Test
     fun otherDeviceIsUnknown() {
-        for (model in listOf("Odin2 Portal", "Odin3 Portal Pro", "odin3 portal", "Odin3Portal", "", null)) {
+        for (model in listOf("Odin2 Portal", "Odin3 Portal Pro", "odin3 portal", "Odin3Portal", "AYN Thor Lite", "Thor", "ayn thor", "AYN_Thor", "", null)) {
             assertEquals("$model", DeviceSupport.UNKNOWN_DEVICE, DeviceCheck.classify(model, knownDisplay))
         }
     }

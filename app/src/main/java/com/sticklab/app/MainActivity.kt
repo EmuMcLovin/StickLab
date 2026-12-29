@@ -109,7 +109,7 @@ class MainActivity : AppCompatActivity(), MainActions {
         LightFlash.restoreInterrupted(this)
 
         mapping = OdinMapping(this)
-        deadzoneControl = DeadzoneControl(mapping)
+        deadzoneControl = DeadzoneControl(mapping, DeviceCheck.currentMinStickDeadzone)
         buttonMapping = ButtonMappingControl(contentResolver)
         originalValues = OriginalValues(this, mapping, buttonMapping)
         driftMeasurement = DriftMeasurement(this, mapping, deadzoneControl)
@@ -320,6 +320,7 @@ class MainActivity : AppCompatActivity(), MainActions {
     // Knopf "Auto-Set" / "Again": Deadzone live auf 0, höchstens 25 s die 8 Felder je Stick sammeln,
     // dann von selbst zurück
     override fun onAutoSetStart() {
+        if (!DeviceCheck.currentSupportsAutoSet) return
         // Im Curve mode käme schon die umgerechnete Stellung an, die Messung wäre falsch
         if (ui.curve.modeRunning) {
             ui.statusText = R.string.status_autoset_curve_mode
@@ -460,10 +461,11 @@ class MainActivity : AppCompatActivity(), MainActions {
 
     // ---------- Deadzone (Reiter Sticks) ----------
 
-    // Stellt beide Regler auf den gespeicherten Systemwert
+    // Stellt beide Regler auf den gespeicherten Systemwert (nicht unter die Geräte-Untergrenze)
     private fun loadDeadzoneSliders() {
-        ui.leftStep = DeadzoneSteps.toStep(readSystemDeadzone(OdinMapping.Side.LEFT))
-        ui.rightStep = DeadzoneSteps.toStep(readSystemDeadzone(OdinMapping.Side.RIGHT))
+        val minStep = DeadzoneSteps.minStep(DeviceCheck.currentMinStickDeadzone)
+        ui.leftStep = DeadzoneSteps.toStep(readSystemDeadzone(OdinMapping.Side.LEFT)).coerceAtLeast(minStep)
+        ui.rightStep = DeadzoneSteps.toStep(readSystemDeadzone(OdinMapping.Side.RIGHT)).coerceAtLeast(minStep)
     }
 
     // Beim Öffnen fehlte eine Einstellung (noch nie geändert) und der Live-Weg stand noch nicht: Die Regler zeigen
@@ -723,6 +725,10 @@ class MainActivity : AppCompatActivity(), MainActions {
     // sonst zeigt die Auswahl, was gerade eingestellt ist
     private fun loadButtonMapping() {
         ui.controllerLayout = buttonMapping.layout()
+        if (!DeviceCheck.currentHasBackButtons) {
+            ui.buttonsRestoreEnabled = false
+            return
+        }
         for (button in BackButton.entries) {
             val pending = ui.chosenTargets[button] != ui.appliedTargets[button]
             putOrRemove(ui.appliedTargets, button, buttonMapping.read(button))
@@ -786,7 +792,7 @@ class MainActivity : AppCompatActivity(), MainActions {
 
     // Weicht die Auswahl irgendwo von der eingestellten Belegung ab?
     private fun buttonsPending(): Boolean =
-        BackButton.entries.any { ui.chosenTargets[it] != ui.appliedTargets[it] }
+        DeviceCheck.currentHasBackButtons && BackButton.entries.any { ui.chosenTargets[it] != ui.appliedTargets[it] }
 
     // Steuerkreuz für die Gedrückt-Anzeige: kommt als Achse mit jeder Controller-Bewegung
     private fun showPressedDpad(event: MotionEvent) {
@@ -894,7 +900,7 @@ class MainActivity : AppCompatActivity(), MainActions {
             // Ohne die Kachel "Joystick light" bleiben die LEDs über die Einstellung dunkel. Mit Licht-Motor schreibt der Antrieb
             // direkt auf die Chips (LightApplier.driveAmbilight), dann braucht es die Kachel nicht. StickLab schaltet sie nie
             // selbst ein (Plan 5c), darum ohne Motor nur der Hinweis
-            LightFlash.isLightOff(this) && !DeviceCheck.current.usesLightMotor -> ui.dialog = MainDialog.AMBILIGHT_LIGHT_OFF
+            LightFlash.isLightOff(this) && !DeviceCheck.currentUsesLightMotor -> ui.dialog = MainDialog.AMBILIGHT_LIGHT_OFF
             else -> requestScreenCapture()
         }
     }

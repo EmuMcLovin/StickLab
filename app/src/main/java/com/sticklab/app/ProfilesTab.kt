@@ -55,11 +55,16 @@ import androidx.compose.ui.unit.sp
 // Bedienung per Touch und mit Steuerkreuz + A. Am Odin setzen nur "Use", "Edit" und "Restore everything"
 // (5b-1, über ProfilesController); alle anderen Knöpfe ändern nur die eigene Datei
 @Composable
-fun ProfilesTab(profiles: ProfilesUi, layout: ControllerLayout, actions: MainActions) {
+fun ProfilesTab(
+    profiles: ProfilesUi,
+    layout: ControllerLayout,
+    actions: MainActions,
+    includeButtons: Boolean = true,
+) {
     // Beim Öffnen des Reiters die Werte am Odin neu lesen (Marke "changed", z. B. nach Apply im Reiter Sticks)
     LaunchedEffect(Unit) { actions.onProfilesShown() }
     SettingsCard(maxWidth = Dp.Unspecified, modifier = Modifier.height(PROFILE_CARD_HEIGHT)) {
-        ProfilesHeader(profiles, onRestoreEverything = actions::onProfileRestoreEverything)
+        ProfilesHeader(profiles, includeButtons = includeButtons, onRestoreEverything = actions::onProfileRestoreEverything)
         Row(
             horizontalArrangement = Arrangement.spacedBy(SLOT_GAP),
             modifier = Modifier
@@ -72,8 +77,15 @@ fun ProfilesTab(profiles: ProfilesUi, layout: ControllerLayout, actions: MainAct
                 ProfileSlot(
                     profile = profile,
                     selected = slot == profiles.selectedSlot,
-                    badge = ProfileSlots.badgeOf(slot, profile, profiles.activeSlot, profiles.odinValues),
+                    badge = ProfileSlots.badgeOf(
+                        slot,
+                        profile,
+                        profiles.activeSlot,
+                        profiles.odinValues,
+                        compareButtons = includeButtons,
+                    ),
                     layout = layout,
+                    includeButtons = includeButtons,
                     onSelect = { actions.onProfileSlotSelected(slot) },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
@@ -85,13 +97,13 @@ fun ProfilesTab(profiles: ProfilesUi, layout: ControllerLayout, actions: MainAct
 
 // Kopfzeile: Überschrift + Stand, rechts "Restore everything" (P5, mit Nachfrage, seit 5b-1 wirksam)
 @Composable
-private fun ProfilesHeader(profiles: ProfilesUi, onRestoreEverything: () -> Unit) {
+private fun ProfilesHeader(profiles: ProfilesUi, includeButtons: Boolean, onRestoreEverything: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             CardTitle(R.string.tab_profiles)
             Text(
                 text = buildAnnotatedString {
-                    append(stateText(profiles))
+                    append(stateText(profiles, includeButtons))
                     // Einmal für alle Plätze: der Hinweis, wenn das
                     // aktive Profil eine Kurve hat und der Curve mode aus ist
                     curveNote(profiles)?.let { note ->
@@ -119,12 +131,12 @@ private fun curveNote(profiles: ProfilesUi): Int? {
 
 // Stand: noch keine Profile / aktiv (ggf. "am Odin geändert") / keins aktiv
 @Composable
-private fun stateText(profiles: ProfilesUi): String {
+private fun stateText(profiles: ProfilesUi, includeButtons: Boolean): String {
     val active = profiles.activeSlot?.let { profiles.slots.getOrNull(it) }
     return when {
         profiles.slots.all { it == null } -> stringResource(R.string.profiles_none_yet)
         active == null -> stringResource(R.string.profiles_none_active)
-        profiles.odinValues?.matches(active) == false -> stringResource(R.string.profiles_active_changed, active.name)
+        profiles.odinValues?.matches(active, compareButtons = includeButtons) == false -> stringResource(R.string.profiles_active_changed, active.name)
         else -> stringResource(R.string.profiles_active, active.name)
     }
 }
@@ -136,6 +148,7 @@ private fun ProfileSlot(
     selected: Boolean,
     badge: SlotBadge,
     layout: ControllerLayout,
+    includeButtons: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier,
 ) {
@@ -153,7 +166,7 @@ private fun ProfileSlot(
             .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onSelect)
             .padding(horizontal = SLOT_PADDING_H, vertical = SLOT_PADDING_V),
     ) {
-        if (profile == null) EmptySlotContent() else FilledSlotContent(profile, badge, layout)
+        if (profile == null) EmptySlotContent() else FilledSlotContent(profile, badge, layout, includeButtons)
     }
 }
 
@@ -161,7 +174,7 @@ private fun ProfileSlot(
 // damit auch lange Namen wie APP_SWITCH nie umbrechen – Fund Besitzer 26.10.2026: die gemeinsame Zeile war
 // abgeschnitten), ganz unten die Kurve grau
 @Composable
-private fun FilledSlotContent(profile: Profile, badge: SlotBadge, layout: ControllerLayout) {
+private fun FilledSlotContent(profile: Profile, badge: SlotBadge, layout: ControllerLayout, includeButtons: Boolean) {
     val text = ProfileText(LocalResources.current)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,8 +193,10 @@ private fun FilledSlotContent(profile: Profile, badge: SlotBadge, layout: Contro
             ValueRow(stringResource(R.string.profile_label_deadzone), text.deadzone(profile.deadzone))
             ValueRow(stringResource(R.string.profile_label_trigger), text.trigger(profile.triggerDeadzone))
             ValueRow(stringResource(R.string.profile_label_sensitivity), text.sensitivity(profile.sensitivity))
-            ValueRow(stringResource(R.string.button_m1), text.buttonName(profile.m1, layout), labelColor = StickLabColors.Pink)
-            ValueRow(stringResource(R.string.button_m2), text.buttonName(profile.m2, layout), labelColor = StickLabColors.Teal)
+            if (includeButtons) {
+                ValueRow(stringResource(R.string.button_m1), text.buttonName(profile.m1, layout), labelColor = StickLabColors.Pink)
+                ValueRow(stringResource(R.string.button_m2), text.buttonName(profile.m2, layout), labelColor = StickLabColors.Teal)
+            }
             ValueRow(stringResource(R.string.profile_label_curve), text.curve(profile.curves))
         }
     }

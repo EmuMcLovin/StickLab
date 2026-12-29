@@ -71,6 +71,19 @@ class ProfileSlotsTest {
     }
 
     @Test
+    fun matchesAndBadgeIgnoreButtonsWhenDisabled() {
+        val differentButtons = odinToday.copy(m1 = ButtonTarget.Y, m2 = ButtonTarget.X)
+        assertTrue(differentButtons.matches(everyday, compareButtons = false))
+        assertFalse(differentButtons.matches(everyday, compareButtons = true))
+        assertEquals(
+            SlotBadge.ACTIVE,
+            ProfileSlots.badgeOf(0, everyday, activeSlot = 0, odin = differentButtons, compareButtons = false),
+        )
+        val changedDeadzone = differentButtons.copy(deadzone = LeftRight(0.02f, 0.025f))
+        assertFalse(changedDeadzone.matches(everyday, compareButtons = false))
+    }
+
+    @Test
     fun newProfileGetsCurrentValuesAndLinearCurve() {
         assertEquals(LeftRight(0.015f, 0.025f), everyday.deadzone)
         assertEquals(ButtonTarget.B, everyday.m2)

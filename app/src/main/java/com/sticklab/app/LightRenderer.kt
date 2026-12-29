@@ -27,17 +27,27 @@ object LedLayout {
     val LEFT_ANGLES_DEG = floatArrayOf(45f, 135f, 225f, 315f)
     val RIGHT_ANGLES_DEG = floatArrayOf(315f, 45f, 135f, 225f)
 
+    // AYN Thor (verified on device): left stick is horizontally mirrored from Odin 3 (CCW from top-left);
+    // right stick is rotated 90° CCW from Odin 3 (CW from bottom-left)
+    val THOR_LEFT_ANGLES_DEG = floatArrayOf(315f, 225f, 135f, 45f)
+    val THOR_RIGHT_ANGLES_DEG = floatArrayOf(225f, 315f, 45f, 135f)
+
     // Odin 3 Portal: VERMUTUNG, dass die LEDs gleich sitzen (gleiche Chips, gleiche I2C-Leitungen, gleiche Platine CQ8725S;
     // Video des Licht-Checks vom 12.12.2026 zu schräg, um es abzulesen). Prüft der Helfer mit dem Richtungslicht
 
     // LED 0–3 = linker Stick, 4–7 = rechter Stick
     fun isLeft(led: Int): Boolean = led < LEDS_PER_STICK
 
+    fun anglesDeg(left: Boolean, model: OdinModel? = DeviceCheck.currentModelInfo): FloatArray =
+        if (model == OdinModel.AYN_THOR) {
+            if (left) THOR_LEFT_ANGLES_DEG else THOR_RIGHT_ANGLES_DEG
+        } else {
+            if (left) LEFT_ANGLES_DEG else RIGHT_ANGLES_DEG
+        }
+
     // Winkel der LED im Bogenmaß (0 = oben, im Uhrzeigersinn)
-    fun angleRad(led: Int): Float {
-        val table = if (isLeft(led)) LEFT_ANGLES_DEG else RIGHT_ANGLES_DEG
-        return table[led % LEDS_PER_STICK] * DEG_TO_RAD
-    }
+    fun angleRad(led: Int, model: OdinModel? = DeviceCheck.currentModelInfo): Float =
+        anglesDeg(isLeft(led), model)[led % LEDS_PER_STICK] * DEG_TO_RAD
 
     private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 }
@@ -237,11 +247,11 @@ object LightRenderer {
     }
 
     // Wie stark eine LED das Richtungslicht zeigt: nur die LEDs in Stick-Richtung, stärker je weiter gedrückt
-    fun directionWeight(stick: LightStick, led: Int): Float {
+    fun directionWeight(stick: LightStick, led: Int, model: OdinModel? = DeviceCheck.currentModelInfo): Float {
         val tilt = hypot(stick.x, stick.y).coerceAtMost(1f)
         if (tilt <= DIRECTION_DEADZONE) return 0f
         val stickAngle = atan2(stick.x, -stick.y)
-        val facing = max(0f, cos(LedLayout.angleRad(led) - stickAngle)).toDouble().pow(DIRECTION_SHARPNESS).toFloat()
+        val facing = max(0f, cos(LedLayout.angleRad(led, model) - stickAngle)).toDouble().pow(DIRECTION_SHARPNESS).toFloat()
         val strength = (tilt - DIRECTION_DEADZONE) / (1f - DIRECTION_DEADZONE)
         return facing * strength
     }

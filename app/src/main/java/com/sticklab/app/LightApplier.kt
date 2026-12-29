@@ -69,7 +69,7 @@ object LightApplier {
                     stopEngine(context)
                     Result.AMBILIGHT_NEEDED
                 }
-                DeviceCheck.current.usesLightMotor -> driveAmbilight(context, config)
+                DeviceCheck.currentUsesLightMotor -> driveAmbilight(context, config)
                 else -> {
                     stopEngine(context)
                     Result.DONE

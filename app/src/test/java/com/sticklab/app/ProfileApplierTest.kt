@@ -93,4 +93,13 @@ class ProfileApplierTest {
         assertTrue(setter.calls.none { it.startsWith("trigger") || it.startsWith("sensitivity") })
         assertEquals(setOf(ProfilePart.DEADZONE, ProfilePart.BUTTONS), report.results.keys)
     }
+
+    @Test
+    fun excludingButtonsSkipsBackButtonWrites() {
+        val setter = RecordingSetter()
+        val report = ProfileApplier(setter).apply(ProfileTargets.of(shooter, includeButtons = false))
+        assertTrue(setter.calls.none { it.startsWith("button") })
+        assertEquals(setOf(ProfilePart.DEADZONE, ProfilePart.TRIGGER, ProfilePart.SENSITIVITY), report.results.keys)
+        assertNull(report.firstFailed)
+    }
 }

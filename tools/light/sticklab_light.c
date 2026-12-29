@@ -2,8 +2,8 @@
  * StickLab Licht-Motor (LICHT_PLAN.md, LD2 und LD7 vom 12.12.2026). Läuft als root (über PServerBinder gestartet,
  * mit der App geliefert als libsllight.so, Prüfsumme in LightMotor.kt). Zwei Aufgaben:
  *  1. LED-Farben der App an die beiden LED-Chips der Sticks schreiben, direkt über I2C (Test L0g bewiesen):
- *     links  /dev/i2c-11, Adresse 0x3c, Name htr3212l
- *     rechts /dev/i2c-10, Adresse 0x3c, Name htr3212r
+ *     Odin 3 / Odin 3 Portal: links /dev/i2c-11, rechts /dev/i2c-10, Adresse 0x3c, Namen htr3212l / htr3212r
+ *     AYN Thor:               links /dev/i2c-3,  rechts /dev/i2c-6,  Adresse 0x3c, Namen htr3212l / htr3212r
  *     NUR die Helligkeitsregister 0x0D-0x18 (12 Kanäle = 4 LEDs x Rot/Grün/Blau) und das Übernahme-Register 0x25,
  *     dazu mit festen Werten (nie aus der App): SHUTDOWN 0x00 = 0x01 (Chip wach) und LED_CONTROL 0x32-0x3d = 0x01
  *     (Kanal an, voller Strom). Registerplan aus dem Linux-Treiber für den Odin 3 (Armbian/ROCKNIX leds-htr3212).
@@ -57,10 +57,14 @@
 
 /* ---------- LED-Chips (Test L0g, 12.12.2026) ---------- */
 #define CHIP_ADDR        0x3c
-#define LEFT_BUS         11
-#define RIGHT_BUS        10
 #define LEFT_NAME        "htr3212l"
 #define RIGHT_NAME       "htr3212r"
+struct led_bus_pair { int left; int right; };
+static const struct led_bus_pair KNOWN_LED_BUSES[] = {
+    { 11, 10 }, /* Odin 3 / Odin 3 Portal */
+    {  3,  6 }, /* AYN Thor (3-003c = htr3212l, 6-003c = htr3212r) */
+};
+#define KNOWN_LED_BUS_COUNT ((int)(sizeof(KNOWN_LED_BUSES) / sizeof(KNOWN_LED_BUSES[0])))
 #define CHANNELS         12            /* 4 RGB-LEDs je Stick */
 #define PWM_FIRST_REG    0x0D          /* Kanal 1 */
 #define PWM_UPDATE_REG   0x25          /* übernimmt die neuen Werte */
@@ -70,10 +74,12 @@
 #define LED_CONTROL_FULL 0x01          /* Kanal an, voller Strom: wie AYN nach "Kachel an", Besitzer will vollen Strom
                                           (Wechseltests 14.12.2026, LICHT_PLAN.md 17c). Einziger erlaubter Wert */
 
-/* ---------- Controller (wie sticklab_mirror.c) ---------- */
-#define PAD_NAME         "Xbox Wireless Controller"
+/* ---------- Controller (wie sticklab_mirror.c, plus Odin-Modus auf dem AYN Thor) ---------- */
 #define PAD_VENDOR       0x2020
-#define PAD_PRODUCT      0x0112
+#define PAD_NAME_XBOX    "Xbox Wireless Controller"
+#define PAD_PRODUCT_XBOX 0x0112
+#define PAD_NAME_ODIN    "Odin Controller"
+#define PAD_PRODUCT_ODIN 0x0111
 #define VIRT_NAME        "StickLab Controller"   /* virtueller Controller von Curve mode */
 #define MAX_INPUTS       4
 #define RESCAN_MS        2000          /* neue Eingabegeräte suchen (z. B. Curve mode an/aus) */
@@ -112,16 +118,32 @@ struct chip {
 };
 
 /* Prüft, dass an <bus>-003c wirklich der erwartete LED-Chip sitzt (Name aus dem Kernel) */
-static int chip_name_ok(int bus, const char *expected) {
+static int chip_name_ok(int bus, const char *expected, int log_failure) {
     char path[64], name[32] = {0};
     snprintf(path, sizeof(path), "/sys/bus/i2c/devices/%d-00%02x/name", bus, CHIP_ADDR);
     FILE *f = fopen(path, "r");
-    if (!f) { printf("Chip %d: %s nicht lesbar\n", bus, path); return 0; }
+    if (!f) { if (log_failure) printf("Chip %d: %s nicht lesbar\n", bus, path); return 0; }
     if (!fgets(name, sizeof(name), f)) name[0] = 0;
     fclose(f);
     name[strcspn(name, "\n")] = 0;
-    if (strcmp(name, expected) != 0) { printf("Chip %d: Name '%s' statt '%s'\n", bus, name, expected); return 0; }
+    if (strcmp(name, expected) != 0) { if (log_failure) printf("Chip %d: Name '%s' statt '%s'\n", bus, name, expected); return 0; }
     return 1;
+}
+
+/* Sucht ein bewiesenes Bus-Paar, an dem beide erwarteten LED-Chips sitzen */
+static int find_led_buses(int *left_bus, int *right_bus) {
+    for (int i = 0; i < KNOWN_LED_BUS_COUNT; i++) {
+        int l = KNOWN_LED_BUSES[i].left;
+        int r = KNOWN_LED_BUSES[i].right;
+        if (chip_name_ok(l, LEFT_NAME, 0) && chip_name_ok(r, RIGHT_NAME, 0)) {
+            *left_bus = l;
+            *right_bus = r;
+            printf("LED-Chips gefunden: links i2c-%d (%s), rechts i2c-%d (%s)\n", l, LEFT_NAME, r, RIGHT_NAME);
+            return 1;
+        }
+    }
+    printf("Kein bekanntes LED-Chip-Paar gefunden\n");
+    return 0;
 }
 
 static int chip_open(struct chip *c, int bus, const char *expected) {
@@ -129,7 +151,7 @@ static int chip_open(struct chip *c, int bus, const char *expected) {
     memset(c, 0, sizeof(*c));
     c->fd = -1;
     c->bus = bus;
-    if (!chip_name_ok(bus, expected)) return -1;
+    if (!chip_name_ok(bus, expected, 1)) return -1;
     snprintf(dev, sizeof(dev), "/dev/i2c-%d", bus);
     c->fd = open(dev, O_RDWR | O_CLOEXEC);
     if (c->fd < 0) { printf("Chip %d: %s nicht offen: %s\n", bus, dev, strerror(errno)); return -1; }
@@ -189,15 +211,16 @@ static const int AXIS_CODES[] = { ABS_X, ABS_Y, ABS_Z, ABS_RZ, ABS_BRAKE, ABS_GA
 
 static int is_trigger(int code) { return code == ABS_BRAKE || code == ABS_GAS; }
 
-/* Ist das der Controller des Odin oder der virtuelle Controller von Curve mode? */
+/* Ist das der Controller des Odin/Thor (Xbox- oder Odin-Modus) oder der virtuelle Controller von Curve mode? */
 static int wanted_device(int fd) {
     char name[64] = {0};
     struct input_id id;
     if (ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name) < 0) return 0;
     if (strcmp(name, VIRT_NAME) == 0) return 1;
-    if (strcmp(name, PAD_NAME) != 0) return 0;
-    if (ioctl(fd, EVIOCGID, &id) < 0) return 0;
-    return id.vendor == PAD_VENDOR && id.product == PAD_PRODUCT;
+    if (ioctl(fd, EVIOCGID, &id) < 0 || id.vendor != PAD_VENDOR) return 0;
+    if (id.product == PAD_PRODUCT_XBOX && strcmp(name, PAD_NAME_XBOX) == 0) return 1;
+    if (id.product == PAD_PRODUCT_ODIN && strcmp(name, PAD_NAME_ODIN) == 0) return 1;
+    return 0;
 }
 
 static void input_read_axes(struct input *in) {
@@ -464,7 +487,10 @@ int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
 
     struct chip left, right;
-    if (chip_open(&left, LEFT_BUS, LEFT_NAME) < 0 || chip_open(&right, RIGHT_BUS, RIGHT_NAME) < 0) {
+    int left_bus = -1, right_bus = -1;
+    if (!find_led_buses(&left_bus, &right_bus) ||
+        chip_open(&left, left_bus, LEFT_NAME) < 0 ||
+        chip_open(&right, right_bus, RIGHT_NAME) < 0) {
         printf("Abbruch: LED-Chips nicht wie erwartet, nichts geschrieben\n");
         return 1;
     }

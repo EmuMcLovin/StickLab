@@ -49,7 +49,12 @@ import androidx.compose.ui.unit.sp
 // Eine weiße Kapsel liegt hinter dem gewählten Symbol und gleitet beim Wechsel federnd dorthin.
 // Gewechselt wird erst mit A oder Antippen (Entscheidung 16.10.2026), Drüberfahren zeigt nur den Fokus
 @Composable
-fun NavRail(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier = Modifier) {
+fun NavRail(
+    selected: MainTab,
+    onSelect: (MainTab) -> Unit,
+    modifier: Modifier = Modifier,
+    tabs: List<MainTab> = MainTab.entries,
+) {
     val shape = RoundedCornerShape(RAIL_CORNER)
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
@@ -60,11 +65,11 @@ fun NavRail(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier =
             .border(1.dp, StickLabColors.GlassBorder, shape),
     ) {
         // Gleicher Abstand über, zwischen und unter den Symbolen. Kapsel und Symbole rechnen mit demselben Wert
-        val tabCount = MainTab.entries.size
+        val tabCount = tabs.size
         val gap = ((maxHeight - ITEM_SIZE * tabCount) / (tabCount + 1)).coerceAtLeast(0.dp)
-        SelectionPill(selected, gap)
+        SelectionPill(tabs.indexOf(selected).coerceAtLeast(0), gap)
         Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.padding(top = gap)) {
-            for (tab in MainTab.entries) {
+            for (tab in tabs) {
                 RailItem(tab = tab, selected = tab == selected, onClick = { onSelect(tab) })
             }
         }
@@ -73,8 +78,8 @@ fun NavRail(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier =
 
 // Die weiße Kapsel hinter dem gewählten Symbol, mit leichtem Schein
 @Composable
-private fun SelectionPill(selected: MainTab, gap: Dp) {
-    val top by animateDpAsState(gap + (ITEM_SIZE + gap) * selected.ordinal, StickLabMotion.bouncy(), label = "pillTop")
+private fun SelectionPill(selectedIndex: Int, gap: Dp) {
+    val top by animateDpAsState(gap + (ITEM_SIZE + gap) * selectedIndex, StickLabMotion.bouncy(), label = "pillTop")
     val glow = with(LocalDensity.current) { PILL_GLOW.toPx() }
     Box(
         modifier = Modifier

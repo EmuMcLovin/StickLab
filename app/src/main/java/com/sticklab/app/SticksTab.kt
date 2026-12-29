@@ -41,6 +41,7 @@ class SliderPairCard(
     val onRightStepChange: (Int) -> Unit,
     val onApply: () -> Unit,
     val onRestore: () -> Unit,
+    val minStep: Int = 0,
 )
 
 // Reiter "Sticks": links die Regler-Karte mit Umschalter Deadzone · Sensitivity · Trigger (Schritt S),
@@ -64,6 +65,7 @@ fun SticksTab(
     onAutoSetDone: () -> Unit,
     onAutoSetCheck: () -> Unit,
     onAutoSetApply: () -> Unit,
+    autoSetEnabled: Boolean = true,
 ) {
     if (autoSet != AutoSetUi.Idle) {
         AutoSetPanel(
@@ -95,6 +97,7 @@ fun SticksTab(
             liveInput = liveInput,
             onAutoSet = onAutoSetStart,
             highlight = liveHighlightOf(setting),
+            autoSetEnabled = autoSetEnabled,
             modifier = Modifier.width(StickLabDimens.LiveCardWidth),
         )
     }
@@ -164,8 +167,8 @@ private fun PairSlider(
         label = stringResource(name),
         valueText = card.valueText(step),
         value = step.toFloat(),
-        valueRange = 0f..card.maxStep.toFloat(),
-        steps = card.maxStep - 1,
+        valueRange = card.minStep.toFloat()..card.maxStep.toFloat(),
+        steps = (card.maxStep - card.minStep - 1).coerceAtLeast(0),
         onValueChange = { onStepChange(it.roundToInt()) },
         modifier = modifier,
     )

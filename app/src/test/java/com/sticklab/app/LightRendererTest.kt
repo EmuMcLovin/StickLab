@@ -99,6 +99,24 @@ class LightRendererTest {
     }
 
     @Test
+    fun thorDirectionLightMatchesPhysicalAngles() {
+        fun lit(stick: LightStick, range: IntRange) =
+            range.filter { LightRenderer.directionWeight(stick, it, OdinModel.AYN_THOR) > 0f }.toSet()
+
+        // Left stick: [315, 225, 135, 45]
+        assertEquals(setOf(0, 3), lit(LightStick(x = 0f, y = -1f), 0..3))
+        assertEquals(setOf(1, 2), lit(LightStick(x = 0f, y = 1f), 0..3))
+        assertEquals(setOf(0, 1), lit(LightStick(x = -1f, y = 0f), 0..3))
+        assertEquals(setOf(2, 3), lit(LightStick(x = 1f, y = 0f), 0..3))
+
+        // Right stick: [225, 315, 45, 135]
+        assertEquals(setOf(5, 6), lit(LightStick(x = 0f, y = -1f), 4..7))
+        assertEquals(setOf(4, 7), lit(LightStick(x = 0f, y = 1f), 4..7))
+        assertEquals(setOf(4, 5), lit(LightStick(x = -1f, y = 0f), 4..7))
+        assertEquals(setOf(6, 7), lit(LightStick(x = 1f, y = 0f), 4..7))
+    }
+
+    @Test
     fun triggerGlowTurnsTheStickWhiteWhenPressed() {
         val config = staticConfig.copy(triggerGlow = true)
         val released = LightRenderer.render(config, 0, LightInput(l2 = 0f))
