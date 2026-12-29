@@ -59,6 +59,8 @@ import kotlinx.coroutines.launch
 // Darüber ggf. eine Nachfrage
 @Composable
 fun MainScreen(state: MainUiState, actions: MainActions) {
+    val hasBackButtons = DeviceCheck.currentHasBackButtons
+    val visibleTabs = if (hasBackButtons) MainTab.entries else MainTab.entries.filterNot { it == MainTab.BUTTONS }
     Surface(modifier = Modifier.fillMaxSize(), color = StickLabColors.Night, contentColor = StickLabColors.Ink) {
         GradientBackground(state.background)
         Row(
@@ -73,9 +75,10 @@ fun MainScreen(state: MainUiState, actions: MainActions) {
                 selected = state.selectedTab,
                 onSelect = { state.selectedTab = it },
                 modifier = Modifier.zIndex(1f),
+                tabs = visibleTabs,
             )
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                ProfileBar(state.profiles, actions::onProfileSaveToActive, actions::onProfilesHelp)
+                ProfileBar(state.profiles, actions::onProfileSaveToActive, actions::onProfilesHelp, includeButtons = hasBackButtons)
                 // weight(1f): der Inhalt nimmt den Platz zwischen Kopf und Statuszeile,
                 // so bleibt die Statuszeile immer sichtbar
                 TabContent(state, actions, Modifier.weight(1f).fillMaxWidth())
@@ -140,6 +143,7 @@ private fun TabPage(tab: MainTab, state: MainUiState, actions: MainActions) {
             onAutoSetDone = actions::onAutoSetDone,
             onAutoSetCheck = actions::onAutoSetCheck,
             onAutoSetApply = actions::onAutoSetApply,
+            autoSetEnabled = DeviceCheck.currentSupportsAutoSet,
         )
         MainTab.BUTTONS -> ButtonsTab(
             layout = state.controllerLayout,
@@ -164,7 +168,12 @@ private fun TabPage(tab: MainTab, state: MainUiState, actions: MainActions) {
             onLightChange = actions::onLightChanged,
             onDefaults = actions::onLightDefaults,
         )
-        MainTab.PROFILES -> ProfilesTab(state.profiles, state.controllerLayout, actions)
+        MainTab.PROFILES -> ProfilesTab(
+            state.profiles,
+            state.controllerLayout,
+            actions,
+            includeButtons = DeviceCheck.currentHasBackButtons,
+        )
         MainTab.SETTINGS -> SettingsTab(
             activeProfileName = state.profiles.activeSlot?.let { state.profiles.slots.getOrNull(it)?.name },
             tileAdded = state.tileAdded,
@@ -196,6 +205,7 @@ private fun sliderCardOf(state: MainUiState, actions: MainActions): SliderPairCa
         onRightStepChange = { actions.onDeadzoneStepChanged(OdinMapping.Side.RIGHT, it) },
         onApply = actions::onApplyDeadzone,
         onRestore = actions::onRestoreClicked,
+        minStep = DeadzoneSteps.minStep(DeviceCheck.currentMinStickDeadzone),
     )
     StickSetting.SENSITIVITY -> pairCardOf(
         StickSetting.SENSITIVITY, state.sensitivity, SettingSteps.SENSITIVITY,
@@ -334,12 +344,13 @@ private fun MainDialogs(state: MainUiState, actions: MainActions) {
             onDismiss = actions::onDialogDismissed,
             showCancel = true,
         )
-        // Nur OK merkt sich "Begrüßung gezeigt" (wie bisher)
+        // Nur OK merkt sich "Begrüßung gezeigt" (wie bisher). Breit wie PROFILES_HELP, damit OK quer nicht abgeschnitten wird
         MainDialog.INTRO -> StickLabDialog(
             title = stringResource(R.string.intro_title),
             text = stringResource(R.string.intro_text),
             onConfirm = actions::onIntroConfirmed,
             onDismiss = actions::onDialogDismissed,
+            wide = true,
         )
         // Entscheidung R-3: Nachfrage mit den Werten, erst OK setzt zurück
         MainDialog.RESTORE -> StickLabDialog(

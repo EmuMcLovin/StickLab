@@ -147,6 +147,34 @@ class ServiceCallCheckTest {
         }
     }
 
+    @Test
+    fun thorExpectedCallCountAndFloorAreProven() {
+        val written = mutableListOf<Float>()
+        val service = FakeService(callCount = ServiceCallCheck.LAST_CODE_THOR)
+        service.values.getValue(13)[Side.LEFT] = 0.05f
+        service.values.getValue(13)[Side.RIGHT] = 0.05f
+        val recording = object : MappingCalls by service {
+            override fun write(value: TunedValue, side: Side, number: Float): Reply {
+                if (value == TunedValue.STICK_DEADZONE) written += number
+                return service.write(value, side, number)
+            }
+        }
+        val thorSettings = portalSettings + mapOf(
+            "left_joystick_dead_zone_radius" to "0.05",
+            "right_joystick_dead_zone_radius" to "0.05",
+        )
+        val report = ServiceCallCheck(
+            thorSettings::get,
+            recording,
+            ServiceCallCheck.LAST_CODE_THOR,
+            ServiceCallCheck.MIN_STICK_DEADZONE_THOR,
+        ).run().entries.toMap()
+        assertEquals("ALL PROVEN", report["result"])
+        assertTrue(written.all { it >= ServiceCallCheck.MIN_STICK_DEADZONE_THOR })
+        assertTrue(written.any { it > ServiceCallCheck.MIN_STICK_DEADZONE_THOR })
+        TunedValue.entries.forEach { assertEquals("PROVEN", report[it.label]) }
+    }
+
     // Die einzigen Nummern, die die App mit echter Kennung schickt. Schlägt an, falls jemand eine ergänzt
     @Test
     fun onlyTheSixKnownNumbersAreInUse() {

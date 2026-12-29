@@ -55,6 +55,12 @@ class DeadzoneStepsTest {
     }
 
     @Test
+    fun minStepConvertsDeviceFloor() {
+        assertEquals(0, DeadzoneSteps.minStep(0.0f))
+        assertEquals(50, DeadzoneSteps.minStep(0.05f))
+    }
+
+    @Test
     fun everyStepSurvivesTheRoundTrip() {
         for (step in 0..DeadzoneSteps.MAX_STEP) {
             assertEquals(step, DeadzoneSteps.toStep(DeadzoneSteps.toFraction(step)))

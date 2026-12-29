@@ -8,14 +8,19 @@ import kotlin.math.abs
 //    (beim Hochfahren schickt com.odin.settings den Systemwert, PROJEKT_DOKU "Was beim Hochfahren passiert")
 // Nach dem Live-Setzen wird der wirksame Wert nachgelesen (Aufruf 13). Die App meldet
 // "wirkt sofort" nur, wenn er stimmt, sonst "wirkt nach Neustart" (Entscheidung E8)
-class DeadzoneControl(private val mapping: OdinMapping) {
+class DeadzoneControl(
+    private val mapping: OdinMapping,
+    private val minDeadzone: Float = SettingLimits.DEADZONE.start,
+) {
 
     // Ergebnis für die Statuszeile. Reihenfolge vom besten zum schlechtesten (MainActivity zeigt das schlechteste)
     enum class Result { ACTIVE_NOW, AFTER_RESTART, FAILED }
 
-    // Setzt die Deadzone eines Sticks (Bruchteil, 2,5 % = 0.025), vorher auf 0–20 % begrenzt
+    private val allowedRange = minDeadzone..SettingLimits.DEADZONE.endInclusive
+
+    // Setzt die Deadzone eines Sticks (Bruchteil, 2,5 % = 0.025), vorher auf den Gerätebereich begrenzt
     fun apply(side: OdinMapping.Side, value: Float): Result {
-        val safe = SettingLimits.limit(value, SettingLimits.DEADZONE) ?: return Result.FAILED
+        val safe = SettingLimits.limit(value, allowedRange) ?: return Result.FAILED
         val activeNow = setLive(side, safe)
         val saved = OdinService.putSystemFloat(systemSettingOf(side), safe)
         return when {
@@ -29,7 +34,7 @@ class DeadzoneControl(private val mapping: OdinMapping) {
     // Für die Loslass-Messung (Phase 3b): Nach einem Neustart gilt wieder der gespeicherte Wert
     // (gesichert 17. Sitzung). true = der Controller benutzt den Wert jetzt wirklich
     fun setLiveOnly(side: OdinMapping.Side, value: Float): Boolean {
-        val safe = SettingLimits.limit(value, SettingLimits.DEADZONE) ?: return false
+        val safe = SettingLimits.limit(value, allowedRange) ?: return false
         return setLive(side, safe)
     }
 

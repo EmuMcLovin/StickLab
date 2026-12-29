@@ -12,6 +12,7 @@ class OriginalValues(
     context: Context,
     private val mapping: OdinMapping,
     private val buttons: ButtonMappingControl,
+    private val includeButtons: Boolean = DeviceCheck.currentHasBackButtons,
 ) {
 
     private val prefs = AppStorage.open(context, AppStorage.AppFile.ORIGINAL_VALUES)
@@ -59,16 +60,18 @@ class OriginalValues(
     // Deadzone, Trigger: gespeicherte Systemeinstellung (gilt nach einem Neustart).
     // Sensitivity: liegt nur bei com.odin.mapping (Aufruf 10), braucht den Live-Weg.
     // M1/M2: Android-Tastennummer (96 = A, 97 = B), noch nie belegt = Default
-    private fun readCurrentValues(): Map<OriginalField, String?> = mapOf(
-        OriginalField.DEADZONE_LEFT to savedOrLive(OdinService.FloatSetting.LEFT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.LEFT) },
-        OriginalField.DEADZONE_RIGHT to savedOrLive(OdinService.FloatSetting.RIGHT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.RIGHT) },
-        OriginalField.TRIGGER_L2 to savedOrLive(OdinService.FloatSetting.L2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.LEFT) },
-        OriginalField.TRIGGER_R2 to savedOrLive(OdinService.FloatSetting.R2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.RIGHT) },
-        OriginalField.SENSITIVITY_LEFT to mapping.getSensitivity(OdinMapping.Side.LEFT)?.toString(),
-        OriginalField.SENSITIVITY_RIGHT to mapping.getSensitivity(OdinMapping.Side.RIGHT)?.toString(),
-        OriginalField.M1 to buttons.readText(BackButton.M1),
-        OriginalField.M2 to buttons.readText(BackButton.M2),
-    )
+    private fun readCurrentValues(): Map<OriginalField, String?> = buildMap {
+        put(OriginalField.DEADZONE_LEFT, savedOrLive(OdinService.FloatSetting.LEFT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.LEFT) })
+        put(OriginalField.DEADZONE_RIGHT, savedOrLive(OdinService.FloatSetting.RIGHT_DEADZONE) { mapping.getDeadzone(OdinMapping.Side.RIGHT) })
+        put(OriginalField.TRIGGER_L2, savedOrLive(OdinService.FloatSetting.L2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.LEFT) })
+        put(OriginalField.TRIGGER_R2, savedOrLive(OdinService.FloatSetting.R2_DEADZONE) { mapping.getTriggerDeadzone(OdinMapping.Side.RIGHT) })
+        put(OriginalField.SENSITIVITY_LEFT, mapping.getSensitivity(OdinMapping.Side.LEFT)?.toString())
+        put(OriginalField.SENSITIVITY_RIGHT, mapping.getSensitivity(OdinMapping.Side.RIGHT)?.toString())
+        if (includeButtons) {
+            put(OriginalField.M1, buttons.readText(BackButton.M1))
+            put(OriginalField.M2, buttons.readText(BackButton.M2))
+        }
+    }
 
     // Gibt es die Einstellung noch nicht (im Odin-Menü nie geändert), gilt der gerade wirksame Wert als Original.
     // Ohne das merkte sich StickLab beim nächsten Start seinen eigenen, inzwischen geschriebenen Wert

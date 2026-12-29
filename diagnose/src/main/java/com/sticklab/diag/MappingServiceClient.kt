@@ -18,7 +18,7 @@ class MappingServiceClient(private val context: Context) {
 
     // Verbindet sich, führt den Test durch und trennt die Verbindung wieder
     fun runServiceTest(): ReportSection {
-        if (Build.MODEL !in ALLOWED_MODELS) return notStarted("unknown device ${Build.MODEL}")
+        val spec = ALLOWED_MODELS[Build.MODEL] ?: return notStarted("unknown device ${Build.MODEL}")
         val connection = WaitingConnection()
         return try {
             // Flags 0: nur an den laufenden Dienst anhängen, ihn nicht selbst starten (wie StickLab)
@@ -28,7 +28,7 @@ class MappingServiceClient(private val context: Context) {
                 service == null -> notStarted("service did not connect")
                 // Standard-Frage von Android "wer bist du?", löst beim Dienst nichts aus
                 service.interfaceDescriptor != DESCRIPTOR -> notStarted("service has another interface")
-                else -> ServiceCallCheck(::readSystemSetting, BinderCalls(service)).run()
+                else -> ServiceCallCheck(::readSystemSetting, BinderCalls(service), spec.lastCode, spec.minStickDeadzone).run()
             }
         } catch (e: Exception) {
             notStarted("connection failed (${e.javaClass.simpleName})")
@@ -112,8 +112,14 @@ class MappingServiceClient(private val context: Context) {
         // Absichtlich falsche Kennung für probe: Der Dienst lehnt jeden Aufruf damit ab
         const val WRONG_DESCRIPTOR = "com.sticklab.diag.WrongToken"
 
-        // Nur Geräte, deren Diagnose-Bericht wir kennen
-        val ALLOWED_MODELS = setOf("Odin3", "Odin3 Portal")
+        data class ModelSpec(val lastCode: Int, val minStickDeadzone: Float = 0.0f)
+
+        // Nur Geräte, deren Diagnose-Bericht wir kennen, mit ihrer erwarteten letzten Aufrufnummer
+        val ALLOWED_MODELS = mapOf(
+            "Odin3" to ModelSpec(ServiceCallCheck.LAST_CODE_ODIN3),
+            "Odin3 Portal" to ModelSpec(ServiceCallCheck.LAST_CODE_ODIN3),
+            "AYN Thor" to ModelSpec(ServiceCallCheck.LAST_CODE_THOR, ServiceCallCheck.MIN_STICK_DEADZONE_THOR),
+        )
 
         // Der Dienst läuft schon, die Verbindung steht am Odin 3 sofort. Danach gilt er als nicht erreichbar
         const val CONNECT_TIMEOUT_S = 3L

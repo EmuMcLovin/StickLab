@@ -11,6 +11,7 @@ class ProfileSnapshot(
     private val buttons: ButtonMappingControl,
     private val curves: () -> LeftRight<CurveSettings>,
     private val lights: () -> LightConfig,
+    private val includeButtons: Boolean = DeviceCheck.currentHasBackButtons,
 ) {
 
     // Teil, der fehlt (für die Meldung in der Statuszeile). DEADZONE_TOO_HIGH: lesbar, aber über der Grenze von StickLab.
@@ -29,8 +30,8 @@ class ProfileSnapshot(
             ?: return Result.Missing(Part.SENSITIVITY)
         val trigger = readPair(mapping::getTriggerDeadzone, SettingLimits.TRIGGER_DEADZONE)
             ?: return Result.Missing(Part.TRIGGER)
-        val m1 = buttons.read(BackButton.M1) ?: return Result.Missing(Part.BUTTONS)
-        val m2 = buttons.read(BackButton.M2) ?: return Result.Missing(Part.BUTTONS)
+        val m1 = if (includeButtons) buttons.read(BackButton.M1) ?: return Result.Missing(Part.BUTTONS) else Profile.DEFAULT_M1
+        val m2 = if (includeButtons) buttons.read(BackButton.M2) ?: return Result.Missing(Part.BUTTONS) else Profile.DEFAULT_M2
         return Result.Read(OdinValues(deadzone, sensitivity, trigger, m1, m2, curves(), lights()))
     }
 

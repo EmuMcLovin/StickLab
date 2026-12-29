@@ -47,6 +47,7 @@ fun StickLiveCard(
     onAutoSet: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: LiveHighlight = LiveHighlight.NONE,
+    autoSetEnabled: Boolean = true,
 ) {
     SettingsCard(modifier = modifier) {
         CardTitle(R.string.live_title)
@@ -71,6 +72,7 @@ fun StickLiveCard(
         StickLabButton(
             text = stringResource(R.string.autoset_start),
             onClick = onAutoSet,
+            enabled = autoSetEnabled,
             modifier = Modifier.fillMaxWidth().padding(top = StickLabDimens.ButtonGap).enterStaggered(2),
         )
     }

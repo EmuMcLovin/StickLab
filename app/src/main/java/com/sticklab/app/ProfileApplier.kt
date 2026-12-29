@@ -18,11 +18,11 @@ data class ProfileTargets(
     companion object {
         // Alle 5 Werte eines Profils (U1). Kurve und Anti-Deadzone gibt es am Odin nicht (erst Phase 6),
         // das Licht bleibt beim Wechsel, wie es ist (P7)
-        fun of(profile: Profile) = ProfileTargets(
+        fun of(profile: Profile, includeButtons: Boolean = true) = ProfileTargets(
             deadzone = profile.deadzone,
             triggerDeadzone = profile.triggerDeadzone,
             sensitivity = profile.sensitivity,
-            buttons = mapOf(BackButton.M1 to profile.m1, BackButton.M2 to profile.m2),
+            buttons = if (includeButtons) mapOf(BackButton.M1 to profile.m1, BackButton.M2 to profile.m2) else null,
         )
     }
 }

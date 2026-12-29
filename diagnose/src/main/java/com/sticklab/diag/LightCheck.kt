@@ -175,7 +175,7 @@ class LightCheck(private val context: Context) {
 
         // Licht-Motor: dieselbe Datei wie in StickLab (LightMotor.PROGRAM_SHA256), aus tools/light/sticklab_light.c
         const val PROGRAM_NAME = "libsllight.so"
-        const val PROGRAM_SHA256 = "b2798b92ff1122c8d0d69c78b68e033220a63c05459d63b07e4d80274d6de3e7"
+        const val PROGRAM_SHA256 = "310ef7454e2cc403e47c131b46de285da5b59f9fb0becd817331612e1e257aca"
         const val SOCKET_PREFIX = "sticklab_light_"
 
         const val SCRIPT_NAME = "lightcheck.sh"

@@ -46,12 +46,13 @@ object StickInput {
     private fun isStickMove(event: MotionEvent): Boolean =
         event.isFromSource(InputDevice.SOURCE_JOYSTICK) && event.actionMasked == MotionEvent.ACTION_MOVE
 
-    // Beide Sticks und Trigger aus einer Achsen-Quelle (neuester Wert oder ein Zwischenwert)
+    // Beide Sticks und Trigger aus einer Achsen-Quelle (neuester Wert oder ein Zwischenwert).
+    // Im Xbox-Modus kommen Trigger als LTRIGGER/RTRIGGER, im Odin-Modus als BRAKE/GAS (AYN Thor)
     private fun inputOf(axisValue: (Int) -> Float) = LiveInput(
         left = StickPosition.fromAxes(axisValue(MotionEvent.AXIS_X), axisValue(MotionEvent.AXIS_Y)),
         right = StickPosition.fromAxes(axisValue(MotionEvent.AXIS_Z), axisValue(MotionEvent.AXIS_RZ)),
-        l2Percent = TriggerPressure.percentOf(axisValue(MotionEvent.AXIS_LTRIGGER)),
-        r2Percent = TriggerPressure.percentOf(axisValue(MotionEvent.AXIS_RTRIGGER)),
+        l2Percent = TriggerPressure.percentOfAxes(axisValue(MotionEvent.AXIS_LTRIGGER), axisValue(MotionEvent.AXIS_BRAKE)),
+        r2Percent = TriggerPressure.percentOfAxes(axisValue(MotionEvent.AXIS_RTRIGGER), axisValue(MotionEvent.AXIS_GAS)),
     )
 }
 

@@ -27,7 +27,7 @@ internal object LightMotor {
     // fünfte Fassung, 14.12.2026: Chips jede Sekunde aufwecken + voller Strom (LED_CONTROL 0x01), Schreibfehler bis 60 s
     // aushalten statt beenden, dabei jede Sekunde auch das ganze Bild neu (feste Farbe kommt nach "Kachel an" zurück) –
     // Sticks leuchten nach Standby wieder; Kachel "Joystick light" aus = dunkel, so gewollt, LICHT_PLAN.md 17)
-    const val PROGRAM_SHA256 = "547409da75dd14fb7768e13fbbede6a7ba5f9d8c3933ff7acacb3fbff8bd3327"
+    const val PROGRAM_SHA256 = "310ef7454e2cc403e47c131b46de285da5b59f9fb0becd817331612e1e257aca"
 
     // Name der Verbindung (abstrakter Unix-Socket), je App-Version eigener, damit Debug- und echte App sich nicht treffen
     private const val SOCKET_PREFIX = "sticklab_light_"
@@ -55,7 +55,7 @@ internal object LightMotor {
     }
 
     // Kann der Licht-Motor auf diesem Gerät laufen? (Odin 3 mit bekannter Firmware, Dienst da)
-    fun isSupported(): Boolean = DeviceCheck.current.usesLightMotor && PServerLink.isAvailable()
+    fun isSupported(): Boolean = DeviceCheck.currentUsesLightMotor && PServerLink.isAvailable()
 
     // Startet das Programm im Hintergrund. true = Befehl angenommen; ob es läuft, zeigt die Verbindung (LightMotorLink).
     // Nicht im Haupt-Thread aufrufen

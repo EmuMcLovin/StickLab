@@ -338,9 +338,9 @@
     <string name="notif_text">Ambilight is running</string>
     <string name="skip_prompt">Don\'t ask again</string>
     <string name="intro_title">Welcome to StickLab</string>
-    <string name="intro_text">StickLab adjusts your sticks and triggers, sets up M1/M2, keeps it all in up to 4 profiles and lights up the stick LEDs: in your own colors, with effects, reacting to your buttons or following the screen.\n\n• Works only on the AYN Odin 3 and Odin 3 Portal. It uses a system service that is built into the device, no root needed.\n• For Ambilight, Android gives the app a tiny live copy of the screen (96×54 pixels). Nothing is saved or sent anywhere.\n• Once a day StickLab asks GitHub if there is a new version. Nothing about you is sent. You can turn this off in Settings.\n• Use at your own risk.</string>
+    <string name="intro_text">StickLab adjusts your sticks and triggers, sets up M1/M2 where available, keeps it all in up to 4 profiles and lights up the stick LEDs: in your own colors, with effects, reacting to your buttons or following the screen.\n\n• Works only on the AYN Odin 3, Odin 3 Portal and AYN Thor. It uses a system service that is built into the device, no root needed.\n• For Ambilight, Android gives the app a tiny live copy of the screen (96×54 pixels). Nothing is saved or sent anywhere.\n• Once a day StickLab asks GitHub if there is a new version. Nothing about you is sent. You can turn this off in Settings.\n• Use at your own risk.</string>
     <string name="unsupported_title">Device not supported</string>
-    <string name="unsupported_text">StickLab only works on the AYN Odin 3 and Odin 3 Portal, and this device was not recognized as one of them. To be safe, StickLab sends nothing to it, so the settings have no effect here.</string>
+    <string name="unsupported_text">StickLab only works on the AYN Odin 3, Odin 3 Portal and AYN Thor, and this device was not recognized as one of them. To be safe, StickLab sends nothing to it, so the settings have no effect here.</string>
 
     <!-- Kachel in den Schnelleinstellungen (Phase 5d) -->
     <string name="tile_label">StickLab profile</string>

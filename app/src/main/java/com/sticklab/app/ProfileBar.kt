@@ -28,7 +28,12 @@ import androidx.compose.ui.unit.sp
 // (Erklärung "How profiles work"). So sieht man in jedem Reiter, zu welchem Profil die Einstellungen gehören.
 // Genauso hoch wie die alte Kopfzeile, damit sich die Karten in keinem Reiter verschieben
 @Composable
-fun ProfileBar(profiles: ProfilesUi, onSaveToProfile: () -> Unit, onHelp: () -> Unit) {
+fun ProfileBar(
+    profiles: ProfilesUi,
+    onSaveToProfile: () -> Unit,
+    onHelp: () -> Unit,
+    includeButtons: Boolean = true,
+) {
     val activeSlot = profiles.activeSlot
     val active = activeSlot?.let { profiles.slots.getOrNull(it) }
     Row(
@@ -57,7 +62,9 @@ fun ProfileBar(profiles: ProfilesUi, onSaveToProfile: () -> Unit, onHelp: () -> 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            ProfileBadgeChip(ProfileSlots.badgeOf(activeSlot, active, activeSlot, profiles.odinValues))
+            ProfileBadgeChip(
+                ProfileSlots.badgeOf(activeSlot, active, activeSlot, profiles.odinValues, compareButtons = includeButtons),
+            )
         }
         Spacer(modifier = Modifier.weight(1f))
         if (active != null) {

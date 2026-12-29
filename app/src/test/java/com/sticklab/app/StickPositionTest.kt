@@ -59,4 +59,13 @@ class StickPositionTest {
         assertEquals(100f, TriggerPressure.percentOf(1.2f), tolerance)
         assertEquals(0f, TriggerPressure.percentOf(Float.NaN), tolerance)
     }
+
+    @Test
+    fun triggerPressureReadsPrimaryOrFallbackAxis() {
+        assertEquals(65f, TriggerPressure.percentOfAxes(0.65f, 0f), tolerance)
+        assertEquals(80f, TriggerPressure.percentOfAxes(0f, 0.80f), tolerance)
+        assertEquals(90f, TriggerPressure.percentOfAxes(0.90f, 0.40f), tolerance)
+        assertEquals(30f, TriggerPressure.percentOfAxes(Float.NaN, 0.30f), tolerance)
+        assertEquals(0f, TriggerPressure.percentOfAxes(-0.5f, Float.NaN), tolerance)
+    }
 }

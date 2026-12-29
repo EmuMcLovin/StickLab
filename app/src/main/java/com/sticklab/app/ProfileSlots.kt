@@ -18,11 +18,11 @@ data class OdinValues(
 ) {
     // Passt das Profil noch zu diesen Werten? Sonst bekommt das aktive Profil die Marke "changed" (P9).
     // Seit Phase 6 zählt auch die Kurve: Eine ungespeicherte Änderung darf beim Profilwechsel nicht still verloren gehen
-    fun matches(profile: Profile): Boolean =
+    fun matches(profile: Profile, compareButtons: Boolean = true): Boolean =
         sameNumbers(deadzone, profile.deadzone) &&
             sameNumbers(sensitivity, profile.sensitivity) &&
             sameNumbers(triggerDeadzone, profile.triggerDeadzone) &&
-            m1 == profile.m1 && m2 == profile.m2 &&
+            (!compareButtons || (m1 == profile.m1 && m2 == profile.m2)) &&
             curves == profile.curves &&
             sameLight(profile)
 
@@ -92,9 +92,15 @@ object ProfileSlots {
 
     // Marke an einem Platz: aktiv und passend, aktiv aber am Odin geändert, oder keine.
     // odin = null (Werte gerade nicht lesbar): das aktive Profil gilt weiter als passend
-    fun badgeOf(slot: Int, profile: Profile?, activeSlot: Int?, odin: OdinValues?): SlotBadge = when {
+    fun badgeOf(
+        slot: Int,
+        profile: Profile?,
+        activeSlot: Int?,
+        odin: OdinValues?,
+        compareButtons: Boolean = true,
+    ): SlotBadge = when {
         profile == null || slot != activeSlot -> SlotBadge.NONE
-        odin == null || odin.matches(profile) -> SlotBadge.ACTIVE
+        odin == null || odin.matches(profile, compareButtons) -> SlotBadge.ACTIVE
         else -> SlotBadge.CHANGED
     }
 }

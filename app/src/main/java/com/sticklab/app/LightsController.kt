@@ -69,7 +69,7 @@ class LightsController(
     // nicht (App wurde neu gestartet, z. B. nach einem Update), wieder anwerfen – sonst bliebe ein Effekt einfach weg
     fun load() {
         lights.config = LightStore(context).load()
-        lights.motorSupported = DeviceCheck.current.usesLightMotor
+        lights.motorSupported = DeviceCheck.currentUsesLightMotor
         if (lights.config.needsEngine && !LightEngine.isRunning) LightApplier.apply(context, lights.config)
         refresh()
     }
